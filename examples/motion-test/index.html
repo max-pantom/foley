@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Motion test: known times for scan</title>
+<!-- The same motion, driven five ways: index.html?drive=css | waapi | seek | js | gsap
+     window.EXPECTED says when each thing happens. tests/scan.test.js checks that scan finds it. -->
+<style>
+  * { box-sizing: border-box; margin: 0 }
+  body { background: #0c0c0b; color: #e8e4dc; font: 16px ui-monospace, Menlo, monospace; width: 1280px; height: 720px; overflow: hidden; position: relative }
+  body > * { position: absolute }
+  #glow { left: 900px; top: 60px; width: 260px; height: 260px; border-radius: 50%; background: #1d1712 }
+  #command { left: 60px; top: 40px; font-size: 28px; height: 40px; white-space: pre }
+  #card { left: 440px; top: 260px; width: 400px; height: 220px; background: #1c1b19; border: 1px solid #ff6a1a; padding: 24px }
+  #panel { left: 60px; top: 300px; width: 240px; height: 140px; background: #24221f; padding: 16px }
+  #ball { left: 1000px; top: 560px; width: 60px; height: 60px; border-radius: 50%; background: #ff6a1a }
+  #train { left: 540px; top: 520px; width: 200px; height: 24px; background: #e8e4dc }
+  #go { left: 60px; top: 500px; width: 160px; height: 56px; background: #ff6a1a; border: 0; font: inherit }
+  .chip { top: 120px; width: 110px; height: 44px; background: #33302b; display: grid; place-items: center }
+  #bar { left: 60px; top: 640px; width: 500px; height: 16px; background: #ff6a1a; transform-origin: left }
+  #logo { left: 390px; top: 180px; width: 500px; height: 140px; font-size: 110px; line-height: 140px; text-align: center }
+  #tagline { left: 390px; top: 600px; width: 500px; text-align: center }
+  #spinner { left: 1220px; top: 660px; width: 30px; height: 30px; border: 3px solid #ff6a1a }
+</style>
+<body>
+<div id="glow"></div><div id="command"></div>
+<div id="card"><b>Build passed</b><p>412 checks</p></div>
+<div id="panel"><p>Queue</p></div><div id="ball"></div><div id="train"></div>
+<button id="go">Run</button>
+<div class="chip" id="chip1" style="left:300px">one</div><div class="chip" id="chip2" style="left:585px">two</div><div class="chip" id="chip3" style="left:870px">three</div>
+<div id="bar"></div><div id="logo">FOLEY</div><div id="tagline">sound, written as code</div><div id="spinner"></div>
+<script>
+const DURATION = 9.5, WORD = 'npm test', KEYS = [0.5, 0.6, 0.72, 0.8, 0.95, 1.05, 1.2, 1.3];
+const IN = [0.55, 0.06, 0.8, 0.5], OUT = [0.2, 0.7, 0.3, 1], RISE = [0.2, 0.55, 0.5, 1], BACK = [0.34, 1.56, 0.64, 1], BOTH = [0.5, 0, 0.5, 1], LINE = [0, 0, 1, 1];
+// id, then [time, { x, y, scale, scaleX, turn, opacity }, easing from the key before]
+const MOTION = {
+  glow: [[0, { x: 0 }], [9.5, { x: -70 }, LINE]],
+  card: [[1.7, { y: -520 }], [2.0, { y: 0 }, IN]],
+  panel: [[2.4, { x: -330 }], [3.0, { x: 0 }, OUT]],
+  ball: [[3.3, { y: -640 }], [3.6, { y: 0 }, IN], [3.78, { y: -130 }, RISE], [3.96, { y: 0 }, IN], [4.06, { y: -40 }, RISE], [4.16, { y: 0 }, IN]],
+  train: [[4.5, { x: -760 }], [5.3, { x: 760 }, BOTH]],
+  go: [[5.7, { scale: 1 }], [5.76, { scale: 0.93 }, OUT], [5.8, { scale: 0.93 }, LINE], [5.92, { scale: 1 }, OUT]],
+  chip1: [[6.2, { scale: 0 }], [6.5, { scale: 1 }, BACK]], chip2: [[6.35, { scale: 0 }], [6.65, { scale: 1 }, BACK]], chip3: [[6.5, { scale: 0 }], [6.8, { scale: 1 }, BACK]],
+  bar: [[6.95, { scaleX: 0 }], [7.45, { scaleX: 1 }, BOTH]],
+  logo: [[7.8, { scale: 3, opacity: 0 }], [7.88, { scale: 2.2, opacity: 1 }, LINE], [8.0, { scale: 1, opacity: 1 }, LINE]],
+  tagline: [[8.4, { opacity: 0 }], [9.0, { opacity: 1 }, LINE]],
+};
+const DEFAULTS = { x: 0, y: 0, scale: 1, scaleX: 1, turn: 0, opacity: 1 }, $ = (id) => document.getElementById(id);
+function bezier([a, b, c, d], u) { // the same curve the browser uses for cubic-bezier()
+  if (u <= 0) return 0; if (u >= 1) return 1; let lo = 0, hi = 1; const at = (p, q, s) => 3 * p * s * (1 - s) ** 2 + 3 * q * s * s * (1 - s) + s ** 3;
+  for (let i = 0; i < 40; i++) { const s = (lo + hi) / 2; if (at(a, c, s) < u) lo = s; else hi = s; } return at(b, d, (lo + hi) / 2);
+}
+function poseAt(keys, t) { let i = 0; while (i < keys.length - 1 && keys[i + 1][0] <= t) i++; const A = { ...DEFAULTS, ...keys[i][1] }, next = keys[i + 1]; if (!next || t <= keys[0][0]) return A; const B = { ...DEFAULTS, ...next[1] }, u = bezier(next[2], (t - keys[i][0]) / (next[0] - keys[i][0])); return Object.fromEntries(Object.keys(A).map((k) => [k, A[k] + (B[k] - A[k]) * u])); }
+const css = (p) => ({ transform: `translate(${p.x}px, ${p.y}px) rotate(${p.turn}deg) scale(${p.scale * p.scaleX}, ${p.scale})`, opacity: String(p.opacity) });
+function draw(t) { for (const id in MOTION) Object.assign($(id).style, css(poseAt(MOTION[id], t))); $('spinner').style.transform = `rotate(${t * 180}deg)`; $('command').textContent = WORD.slice(0, KEYS.filter((k) => k <= t + 1e-6).length); }
+
+// When something first gets within 2% of its resting place. For eased arrivals that is when the eye sees it land.
+function arrives(id, key) { const [t0] = MOTION[id][0], [t1, , ease] = MOTION[id][1]; for (let u = 0; u <= 1; u += 0.0005) if (Math.abs(1 - bezier(ease, u)) <= 0.02) return t0 + u * (t1 - t0); return t1; }
+window.EXPECTED = [
+  { type: 'typing', t: 0.5, id: 'command', keys: KEYS }, { type: 'land', t: 2.0, id: 'card', direction: 'down' }, { type: 'land', t: arrives('panel'), id: 'panel', direction: 'right', soft: true },
+  { type: 'land', t: 3.6, id: 'ball', direction: 'down' }, { type: 'bounce', t: 3.96, id: 'ball', direction: 'down' }, { type: 'bounce', t: 4.16, id: 'ball', direction: 'down' },
+  { type: 'move', peak: 4.9, id: 'train', direction: 'right' }, { type: 'press', t: 5.75, id: 'go' },
+  { type: 'pop', t: arrives('chip1'), id: 'chip1' }, { type: 'pop', t: arrives('chip2'), id: 'chip2' }, { type: 'pop', t: arrives('chip3'), id: 'chip3' },
+  { type: 'grow', t: 6.95, id: 'bar', direction: 'right' }, { type: 'slam', t: 8.0, id: 'logo', hero: true },
+];
+window.QUIET = ['glow', 'tagline', 'spinner'];
+
+const drive = new URLSearchParams(location.search).get('drive') ?? 'css', type = () => KEYS.forEach((k, i) => setTimeout(() => { $('command').textContent = WORD.slice(0, i + 1); }, k * 1000));
+if (drive === 'css') { // CSS keyframes, one rule per element
+  let rules = '@keyframes turn { to { transform: rotate(360deg) } } #spinner { animation: turn 2s linear infinite }';
+  for (const id in MOTION) { const k = MOTION[id], a = k[0][0], len = k.at(-1)[0] - a; rules += `@keyframes m-${id} {` + k.map(([t, p], i) => { const c = css({ ...DEFAULTS, ...p }), e = k[i + 1]?.[2]; return `${((t - a) / len) * 100}% { transform: ${c.transform}; opacity: ${c.opacity}; ${e ? `animation-timing-function: cubic-bezier(${e})` : ''} }`; }).join(' ') + `} #${id} { animation: m-${id} ${len}s ${a}s both }`; }
+  document.head.append(Object.assign(document.createElement('style'), { textContent: rules })); type();
+} else if (drive === 'waapi') { // element.animate(), the last one started from a finish handler
+  const play = (id, base = 0) => { const k = MOTION[id], a = k[0][0], len = k.at(-1)[0] - a; return $(id).animate(k.map(([t, p], i) => ({ ...css({ ...DEFAULTS, ...p }), offset: (t - a) / len, easing: k[i + 1] ? `cubic-bezier(${k[i + 1][2]})` : 'linear' })), { duration: len * 1000, delay: (a - base) * 1000, fill: 'both' }); };
+  $('logo').style.opacity = 0; for (const id in MOTION) if (id !== 'logo') { const a = play(id); if (id === 'bar') a.finished.then(() => play('logo', 7.45)); }
+  $('spinner').animate([{ transform: 'rotate(0deg)' }, { transform: 'rotate(360deg)' }], { duration: 2000, iterations: Infinity }); type();
+} else if (drive === 'seek') { window.seek = draw; draw(0);
+} else if (drive === 'js') { let t0; const loop = (now) => { t0 ??= now; draw((now - t0) / 1000); requestAnimationFrame(loop); }; draw(0); requestAnimationFrame(loop);
+} else if (drive === 'gsap') { let at = 0; window.gsap = { globalTimeline: { time(v) { if (v === undefined) return at; at = v; draw(v); return this; }, paused: () => false } }; draw(0); // stands in for GSAP: a timeline that something else has to move
+} else document.body.textContent = `No drive "${drive}". Use: css, waapi, seek, js, gsap`;
+</script>
+</body>
+</html>

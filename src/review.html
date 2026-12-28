@@ -1,0 +1,541 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<!--CSP-->
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="data:,">
+<title>Review</title>
+<style nonce="{{NONCE}}">
+:root { --bg: #0f0f0e; --face: #171716; --line: #2e2d2b; --edge: #6f6c66; --dim: #98948c; --text: #dedad2; --hot: #ff6b1a; --bad: #ff8d7a; }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { background: var(--bg); color: var(--text); -webkit-text-size-adjust: 100%; }
+body { margin: 0; font: 13px/1.45 ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace; font-variant-numeric: tabular-nums; overscroll-behavior-x: none; }
+button, input { font: inherit; color: inherit; }
+h1, h2, p, ol { margin: 0; padding: 0; font: inherit; }
+button { appearance: none; background: none; border: 0; border-radius: 0; padding: 0 12px; min-height: 44px; min-width: 44px; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+button:disabled { color: #67645e; cursor: default; }
+:focus-visible { outline: 2px solid var(--hot); outline-offset: -2px; }
+@media (hover: hover) { button:hover:not(:disabled) { background: #232220; } #play:hover:not(:disabled) { background: #ff8440; } }
+
+header { position: sticky; top: 0; z-index: 5; display: flex; align-items: stretch; height: 45px; background: var(--bg); border-bottom: 1px solid var(--line); }
+header h1 { align-self: center; padding-left: 16px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+#state { align-self: center; padding: 0 12px; margin-right: auto; color: var(--dim); white-space: nowrap; }
+#state.bad { color: var(--bad); }
+header button { border-left: 1px solid var(--line); }
+#note { display: flex; flex-wrap: wrap; align-items: center; gap: 0 8px; padding: 0 4px 0 16px; min-height: 44px; border-bottom: 1px solid var(--line); background: var(--face); }
+#note span { flex: 1 1 180px; padding: 10px 0; overflow-wrap: anywhere; white-space: pre-wrap; }
+#note.bad span { color: var(--bad); }
+#note button { text-decoration: underline; text-underline-offset: 4px; }
+
+#stage { position: relative; background: #000; min-height: 120px; }
+#stage video { display: block; width: 100%; max-height: 56vh; aspect-ratio: 16 / 9; object-fit: contain; }
+#clock { display: none; align-items: center; justify-content: center; background: var(--bg); height: 168px; font-size: clamp(56px, 11vw, 136px); letter-spacing: -.05em; line-height: 1; }
+.novideo #clock { display: flex; }
+.novideo #stage video { display: none; }
+
+#transport { display: flex; align-items: center; border-block: 1px solid var(--line); height: 54px; }
+#play { background: var(--hot); color: #0f0f0e; width: 64px; height: 52px; padding: 0; display: grid; place-items: center; }
+#play:disabled { background: #3a3936; }
+#play:focus-visible { outline: 2px solid #0f0f0e; outline-offset: -5px; }
+#play svg { width: 16px; height: 16px; fill: currentColor; }
+#play .on, .playing #play .off { display: none; }
+.playing #play .on { display: block; }
+#time { padding: 0 16px; font-size: 18px; white-space: nowrap; }
+#time i { font-style: normal; font-size: 13px; color: var(--dim); }
+#zoom { margin-left: auto; display: flex; }
+#zoom button { border-left: 1px solid var(--line); height: 52px; font-size: 16px; }
+
+#timeline { position: relative; overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; background: var(--bg); scrollbar-width: thin; scrollbar-color: #4a4844 transparent; user-select: none; -webkit-user-select: none; }
+#tracks { position: relative; min-width: 100%; }
+#draw { position: sticky; left: 0; display: block; pointer-events: none; }
+#ruler { position: absolute; inset: 0 0 auto 0; height: 28px; cursor: ew-resize; touch-action: none; }
+#lanes { position: absolute; inset: 28px 0 0 0; }
+.cue { position: absolute; height: 48px; min-height: 0; padding: 4px 6px 31px; text-align: left; line-height: 13px; font-size: 11px; display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; cursor: grab; touch-action: pan-y; background: none !important; }
+.cue.music { color: var(--dim); }
+.cue.sel { color: var(--hot); }
+.cue.mute { color: #85817a; text-decoration: line-through; }
+.cue.drag { cursor: grabbing; }
+#head { position: absolute; top: 0; bottom: 0; left: 0; width: 1px; background: #fff; pointer-events: none; will-change: transform; }
+#head::before { content: ""; position: absolute; top: 0; left: -4px; width: 9px; height: 9px; background: #fff; }
+#wait { padding: 40px 16px; color: var(--dim); }
+
+#panel { border-top: 1px solid var(--line); min-width: 0; }
+.title { display: flex; align-items: stretch; border-bottom: 1px solid var(--line); min-height: 53px; }
+.title h2 { flex: 1; min-width: 0; align-self: center; padding: 6px 12px 6px 16px; font-size: 15px; overflow-wrap: anywhere; }
+.title button { border-left: 1px solid var(--line); }
+#sheet ol { list-style: none; }
+#sheet li button { display: grid; grid-template-columns: 7ch 1fr auto; gap: 12px; width: 100%; align-items: center; text-align: left; padding: 0 16px; border-bottom: 1px solid #232220; }
+#sheet li span:first-child, #sheet li span:last-child { color: var(--dim); }
+#sheet li span:nth-child(2) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#sheet li .changed::after { content: " *"; color: var(--hot); }
+.pair { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; border-bottom: 1px solid var(--line); }
+.pair button + button { border-left: 1px solid var(--line); }
+.pair button[aria-pressed="true"] { box-shadow: inset 0 -2px var(--hot); }
+.pair.listen button { color: var(--dim); }
+.pair.listen button[aria-pressed="true"] { color: var(--text); }
+.knob { display: grid; grid-template-columns: 11ch 1fr 9ch; align-items: center; padding: 0 16px; min-height: 48px; }
+.knob output { text-align: right; }
+.knob output.off { color: var(--dim); }
+.slot { position: relative; height: 44px; }
+.slot i { position: absolute; top: 12px; width: 1px; height: 20px; background: var(--edge); pointer-events: none; }
+input[type=range] { appearance: none; -webkit-appearance: none; display: block; position: relative; width: 100%; height: 44px; margin: 0; background: none; cursor: pointer; touch-action: pan-y; }
+input[type=range]::-webkit-slider-runnable-track { height: 2px; background: var(--edge); }
+input[type=range]::-moz-range-track { height: 2px; background: var(--edge); }
+input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 12px; height: 24px; margin-top: -11px; border: 0; border-radius: 0; background: var(--text); }
+input[type=range]::-moz-range-thumb { width: 12px; height: 24px; border: 0; border-radius: 0; background: var(--text); }
+.knob.set input::-webkit-slider-thumb { background: var(--hot); }
+.knob.set input::-moz-range-thumb { background: var(--hot); }
+#when { border-block: 1px solid var(--line); margin-top: 8px; }
+#when .now { display: flex; align-items: center; justify-content: space-between; padding: 0 0 0 16px; border-bottom: 1px solid var(--line); }
+#when .pair button { padding: 0 4px; white-space: nowrap; }
+#when .pair:last-child { border-bottom: 0; }
+#mute[aria-pressed="true"] { color: var(--hot); }
+#words { padding: 14px 16px; border-bottom: 1px solid var(--line); }
+#words ol { padding: 8px 0 0 3ch; }
+#words li { padding: 3px 0; overflow-wrap: anywhere; }
+#words p { color: var(--dim); }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+@media (min-width: 900px) {
+  body { display: grid; grid-template: auto auto minmax(0, 1fr) / minmax(0, 1fr) 368px; height: 100dvh; min-height: 560px; }
+  header, #note { grid-column: 1 / -1; }
+  #left { grid-row: 3; display: flex; flex-direction: column; min-height: 0; }
+  #stage { flex: 1 1 0; display: flex; min-height: 160px; }
+  #stage video { max-height: none; height: 100%; aspect-ratio: auto; position: absolute; inset: 0; }
+  #clock { flex: 1; height: auto; }
+  #timeline { flex: 0 1 auto; max-height: 52vh; overflow-y: auto; }
+  #panel { grid-row: 3; border-top: 0; border-left: 1px solid var(--line); overflow-y: auto; min-height: 0; scrollbar-width: thin; scrollbar-color: #4a4844 transparent; }
+}
+@media (max-width: 420px) { header button { padding: 0 10px; } header h1 { padding-left: 12px; } #state { padding: 0 8px; } }
+@media (prefers-reduced-motion: no-preference) { button:active:not(:disabled):not(.cue) { transform: translateY(1px); } }
+</style>
+</head>
+<body class="novideo">
+<header>
+  <h1 id="file"></h1><span id="state" role="status"></span>
+  <button id="undo" disabled aria-keyshortcuts="Control+Z Meta+Z">Undo</button><button id="redo" disabled aria-keyshortcuts="Control+Shift+Z Meta+Shift+Z">Redo</button><button id="copy" disabled>Copy</button>
+</header>
+<div id="note" role="alert" hidden><span></span><button hidden></button><button id="hide">Hide</button></div>
+<main id="left">
+  <div id="stage"><video id="video" playsinline muted preload="auto" tabindex="-1"></video><div id="clock" aria-hidden="true">0.00</div></div>
+  <div id="transport">
+    <button id="play" disabled aria-label="Play" aria-keyshortcuts="Space"><svg class="off" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 0v16l13-8z"/></svg><svg class="on" viewBox="0 0 16 16" aria-hidden="true"><path d="M1 0h5v16H1zM10 0h5v16h-5z"/></svg></button>
+    <div id="time"><span id="pos">0.000</span> <i id="len"></i></div>
+    <div id="zoom"><button id="out" aria-label="Zoom out" disabled>−</button><button id="in" aria-label="Zoom in">+</button></div>
+  </div>
+  <div id="timeline" tabindex="-1">
+    <div id="wait">Rendering</div>
+    <div id="tracks" hidden><canvas id="draw" aria-hidden="true"></canvas><div id="lanes" role="group" aria-label="Sounds on the timeline"></div><div id="ruler" role="slider" tabindex="0" aria-label="Playhead" aria-valuemin="0"></div><div id="head"></div></div>
+  </div>
+</main>
+<aside id="panel" aria-label="Sounds">
+  <section id="words" hidden><p></p><ol></ol></section>
+  <section id="sheet"><ol></ol></section>
+  <section id="sound" hidden>
+    <div class="title"><h2 id="name" tabindex="-1"></h2><button id="reset">Reset</button><button id="back" aria-label="Close and show all sounds">Close</button></div>
+    <div class="pair listen" role="group" aria-label="Listen"><button id="alone" aria-pressed="true">Alone</button><button id="place" aria-pressed="false">In place</button></div>
+    <div id="knobs"></div>
+    <div id="when">
+      <div class="now"><span id="at" role="status"></span><button id="here">Move to playhead</button></div>
+      <div class="pair" role="group" aria-label="Move"><button data-by="-frame">−1 frame</button><button data-by="-0.01">−10 ms</button><button data-by="0.01">+10 ms</button><button data-by="frame">+1 frame</button></div>
+    </div>
+    <div class="pair"><button id="take">Another take</button><button id="mute" aria-pressed="false">Silence</button></div>
+  </section>
+</aside>
+<script type="application/json" id="data" nonce="{{NONCE}}">{}</script>
+<!--VIDEO-->
+<script type="text/plain" id="worker">
+// Runs the engine and sound.js away from the page. Keeps the raw sums, so one changed cue only touches its own stretch of the mix.
+// A classic worker on purpose: a page opened from a file cannot start a module worker.
+let urls = null; // the saved page carries every file inside itself, and the worker makes addresses for them
+let engine, measure, scene, cues = [], n = 0, fx, mu, env, gain = 0, exactMs = 0, timer = 0;
+const NEAR = 480, dB = (x) => 10 ** (x / 20);
+const FEEL = ['heavy', 'bright', 'soft', 'long', 'size', 'take'];
+const feelOf = (o) => JSON.stringify(FEEL.map((k) => o[k] ?? null)), rest = (o) => Object.fromEntries(Object.entries(o).filter(([k]) => !FEEL.includes(k)));
+function resolve(cue) { // the engine itself reads the cue, so start, take and feel always mean the same as in the final render
+  const key = feelOf(cue.options), known = cue.now && cue.key === key, tick = { kind: 'sound', name: 'tick', seconds: 0.02, L: new Float32Array(960).fill(0.1), R: new Float32Array(960).fill(0.1) };
+  const [r] = engine.mix(0.02, [[cue.at, known ? { ...cue.now.clip, kind: cue.base.kind } : cue.base, known ? rest(cue.options) : cue.options], [0, tick]]).cues;
+  cue.now = { start: r.start, clip: r.clip, gain: r.gain, pan: r.pan, kind: r.kind, mute: r.mute }; cue.key = key; return !known;
+}
+const from = (c) => Math.round(c.start * engine.SR), sides = (c) => [Math.min(1, 1 - c.pan), Math.min(1, 1 + c.pan)].map((x) => x * dB(c.gain));
+function sum(a, b) {
+  for (const y of [...fx, ...mu]) y.fill(0, a, b);
+  for (const { now: c } of cues) {
+    if (c.mute) continue;
+    const to = c.kind === 'music' ? mu : fx, i0 = from(c), g = sides(c);
+    [c.clip.L, c.clip.R].forEach((y, k) => { for (let i = Math.max(a, i0), end = Math.min(b, i0 + y.length); i < end; i++) to[k][i] += y[i - i0] * g[k]; });
+  }
+}
+function blend(a, b, all) { // the same dip as mix(), then the last known master gain and the limiter. Returns the stretch that changed
+  a = Math.max(0, a - NEAR); b = Math.min(n, b);
+  const dip = dB(-(scene.settings?.duck ?? 5)), fade = Math.min(n, 0.2 * engine.SR); let e = a ? env[a - 1] : 0, end = a;
+  for (let i = a; i < n; i++) {
+    const j = Math.min(n - 1, i + NEAR), x = Math.max(Math.abs(fx[0][j]), Math.abs(fx[1][j])); e += (x - e) * (x > e ? 0.0035 : 0.0001);
+    if (i >= b && !all && Math.abs(e - env[i]) < 1e-5) break; env[i] = e; end = i + 1;
+  }
+  if (all) return;
+  const pad = engine.SR >> 1, p = Math.max(0, a - pad), q = Math.min(n, end + pad), L = new Float32Array(q - p), R = new Float32Array(q - p), g = dB(gain);
+  for (let i = p; i < q; i++) { const t = Math.min(1, (n - 1 - i) / fade) * g, k = 1 - (1 - dip) * Math.min(1, env[i] / 0.12); L[i - p] = (fx[0][i] + mu[0][i] * k) * t; R[i - p] = (fx[1][i] + mu[1][i] * k) * t; }
+  measure.limit({ L, R }, -1);
+  return { from: a, L: L.slice(a - p, end - p), R: R.slice(a - p, end - p) };
+}
+function shape({ L, R }) { const w = 128, m = Math.ceil(L.length / w), out = new Float32Array(m * 2); for (let k = 0; k < m; k++) { let lo = 0, hi = 0; for (let i = k * w, e = Math.min(L.length, i + w); i < e; i++) { const a = L[i], b = R[i]; if (a > hi) hi = a; if (b > hi) hi = b; if (a < lo) lo = a; if (b < lo) lo = b; } out[2 * k] = lo; out[2 * k + 1] = hi; } return out; }
+const brief = (c, i, shaped) => ({ index: i, start: c.now.start, seconds: c.now.clip.L.length / engine.SR, gain: c.now.gain, ...(shaped ? { shape: shape(c.now.clip) } : {}) });
+function alone(i) { // one sound at the level it has in the mix
+  const { now: c } = cues[i], g = sides(c); let top = 0; for (const y of [c.clip.L, c.clip.R]) for (let k = 0; k < y.length; k++) top = Math.max(top, Math.abs(y[k]));
+  const m = Math.min(dB(gain), 0.9 / Math.max(1e-6, top * Math.max(...g))); return { index: i, L: c.clip.L.map((x) => x * g[0] * m), R: c.clip.R.map((x) => x * g[1] * m) };
+}
+function exact() { // the real mix(), swapped in once the person pauses
+  const t = performance.now(), m = engine.mix(scene.length, cues.map(({ now: c }) => [c.start, c.clip, { gain: c.gain, pan: c.pan, music: c.kind === 'music', mute: c.mute }]), { duck: scene.settings?.duck, level: scene.settings?.level, name: scene.name });
+  gain = m.gain; exactMs = performance.now() - t; send({ type: 'mix', exact: true, from: 0, L: m.L, R: m.R });
+}
+const send = (m) => postMessage(m, [...new Set([m.L, m.R, m.patch?.L, m.patch?.R, m.solo?.L, m.solo?.R].filter(Boolean).map((y) => y.buffer))]);
+function unpack(modules) { urls = {}; for (const m of modules) { let t = m.text; for (const [a, b, id] of [...m.refs].reverse()) t = t.slice(0, a) + JSON.stringify(urls[id]) + t.slice(b); urls[m.id] = URL.createObjectURL(new Blob([t], { type: m.id.endsWith('.json') ? 'application/json' : 'text/javascript' })); } }
+const named = (stack) => Object.entries(urls || {}).reduce((s, [id, url]) => s.split(url).join(id), stack); // errors name the file, not the made-up address
+const jobs = {
+  async load(d) {
+    if (d.modules) unpack(d.modules); const at = (id) => (urls ? urls[id] : id);
+    if (d.seconds) globalThis.__foleyVideoSeconds = d.seconds;
+    engine = await import(at('/engine/index.js')); measure = await import(at('/engine/measure.js'));
+    for (const link of globalThis.__late || []) await link((id) => import(at(id)));
+    let made = (await import(at(d.entry))).default;
+    if (made?.kind === 'kit') { let t = 0; const list = Object.entries(made.sounds).map(([name, v]) => { const c = v.make(1), cue = [t, c, { name }]; t += c.seconds + 0.25; return cue; }); made = engine.mix(t, list); }
+    else if (made?.L && made.kind !== 'scene') made = engine.mix(made.seconds, [[0, made]]);
+    if (made?.kind !== 'scene') throw new Error('sound.js should end with: export default scene({ video, length }, [[seconds, clip], ...])');
+    scene = made; n = scene.L.length; gain = scene.gain; exactMs = n / engine.SR * 9;
+    fx = [new Float32Array(n), new Float32Array(n)]; mu = [new Float32Array(n), new Float32Array(n)]; env = new Float32Array(n);
+    cues = scene.cues.map((c) => ({ at: c.at, options: { ...c.options }, base: c.base, key: feelOf(c.options), now: { start: c.start, clip: c.clip, gain: c.gain, pan: c.pan, kind: c.kind, mute: c.mute } }));
+    sum(0, n); blend(0, n, true);
+    send({ type: 'ready', length: scene.length, video: scene.video ?? null, rate: engine.SR, L: scene.L.slice(), R: scene.R.slice(),
+      cues: scene.cues.map((c, i) => ({ ...brief(cues[i], i, true), name: c.name, at: c.at, kind: c.kind, feel: c.base.kind === 'sound' && typeof c.base.with === 'function', options: JSON.parse(JSON.stringify(c.options)), made: Object.fromEntries(FEEL.slice(0, 5).map((k) => [k, c.base.options?.[k]]).filter(([, v]) => typeof v === 'number')) })) });
+  },
+  edit(d) {
+    clearTimeout(timer); const t = performance.now(); let a = n, b = 0; const out = [];
+    const touch = ({ now: c }) => { const i = from(c); a = Math.min(a, Math.max(0, i)); b = Math.max(b, Math.min(n, i + c.clip.L.length)); };
+    for (const [i, { at, options }] of Object.entries(d.cues)) {
+      const c = cues[i], old = { at: c.at, options: c.options, key: c.key, now: c.now }; touch(c);
+      try { c.at = at; c.options = options; out.push(brief(c, +i, resolve(c))); } catch (e) { Object.assign(c, old); send({ type: 'trouble', message: e.message }); }
+      touch(c);
+    }
+    if (a < b) sum(a, b);
+    send({ type: 'edited', cues: out, patch: a < b ? blend(a, b) : null, solo: d.solo == null ? null : alone(d.solo), ms: performance.now() - t });
+    timer = setTimeout(exact, exactMs < 350 ? 150 : 1800);
+  },
+  solo(d) { send({ type: 'solo', solo: alone(d.index) }); },
+};
+onmessage = async ({ data }) => { try { await jobs[data.type](data); } catch (e) { send({ type: data.type === 'load' ? 'failed' : 'trouble', message: String(e?.message || e), stack: named(String(e?.stack || '')) }); } };
+</script>
+<script type="module" nonce="{{NONCE}}">
+/*EDIT*/
+const $ = (id) => document.getElementById(id), cfg = JSON.parse($('data').textContent), live = !!cfg.token, video = $('video'), body = document.body;
+const RATE = 48000, clamp = (x, a, b) => Math.min(b, Math.max(a, x)), r3 = (x) => +x.toFixed(3);
+const FACTS = ['heavy', 'bright', 'soft', 'long', 'size'];
+const dbText = (v) => `${v > 0 ? '+' : v < 0 ? '−' : ''}${Math.abs(v).toFixed(1)} dB`, part = (v) => `${v > 0 ? '+' : v < 0 ? '−' : ''}${Math.round(Math.abs(v) * 100)}`;
+const KNOBS = [ // to and back turn the option into a slider position
+  { key: 'heavy', name: 'Weight', min: -1, max: 1, step: 0.05, text: part, say: (v) => (v ? `${part(v)}, ${v > 0 ? 'heavier' : 'lighter'}` : 'as written') },
+  { key: 'bright', name: 'Brightness', min: -1, max: 1, step: 0.05, text: part, say: (v) => (v ? `${part(v)}, ${v > 0 ? 'brighter' : 'darker'}` : 'as written') },
+  { key: 'soft', name: 'Softness', min: -1, max: 1, step: 0.05, text: part, say: (v) => (v ? `${part(v)}, ${v > 0 ? 'softer' : 'harder'}` : 'as written') },
+  { key: 'long', name: 'Length', min: -2, max: 2, step: 0.05, to: Math.log2, back: (p) => +(2 ** p).toFixed(2), text: (v) => `×${v.toFixed(2)}`, say: (v) => `${v.toFixed(2)} times as long` },
+  { key: 'gain', name: 'Volume', min: -24, max: 12, step: 0.5, text: dbText, say: (v) => dbText(v).replace('−', 'minus ') },
+];
+
+const S = { cues: [], sel: -1, source: '', text: '', hash: '', version: '', length: 0, words: [], why: '', frame: 1 / 60, done: [], undone: [], ready: false, conflict: false, listen: 'alone', video: null };
+
+// ---------- messages ----------
+function note(text, { bad = false, action, run } = {}) {
+  const box = $('note'), [b] = box.querySelectorAll('button'); box.hidden = !text; box.className = bad ? 'bad' : ''; box.firstElementChild.textContent = text || '';
+  b.hidden = !action; b.textContent = action || ''; b.onclick = run || null; layout();
+}
+$('hide').onclick = () => note('');
+const state = (text, bad = false) => { $('state').textContent = text; $('state').className = bad ? 'bad' : ''; };
+
+// ---------- sound: one buffer for the whole mix, started on the audio clock. The picture follows it ----------
+let ctx, out; const T = { on: false, pos: 0, zero: 0, node: null, until: null, back: null, run: 0, lag: 0.03, ema: 0, hard: 0, stall: 0 }, M = { L: null, R: null, buf: null }, stats = { drift: [], heard: 0, asked: 0 };
+function audio() { if (!ctx) { ctx = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: RATE, latencyHint: 'interactive' }); out = ctx.createGain(); out.connect(ctx.destination); } return ctx; }
+const delay = () => ctx.outputLatency || ctx.baseLatency || 0;
+function heardAt(perf = performance.now()) { // the audio-clock time that reaches the ear at this moment
+  const s = ctx.getOutputTimestamp?.(), plain = ctx.currentTime - delay() + (perf - performance.now()) / 1000;
+  if (!s?.performanceTime) return plain; const exact = s.contextTime + (perf - s.performanceTime) / 1000; return Math.abs(exact - plain) < 0.15 ? exact : plain;
+}
+const now = () => (T.on ? clamp(heardAt() - T.zero, T.start, S.length) : T.pos);
+function bufferOf(L, R) { const b = ctx.createBuffer(2, Math.max(1, L.length), RATE); b.copyToChannel(L, 0); b.copyToChannel(R, 1); return b; }
+function begin(buf, when, offset, fade = 0) { const s = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = buf; s.connect(g).connect(out); if (fade) { g.gain.setValueAtTime(0, when); g.gain.linearRampToValueAtTime(1, when + fade); } if (offset < buf.duration) s.start(when, Math.max(0, offset)); return { s, g }; }
+function drop(node, when = ctx.currentTime, fade = 0.012) { if (!node) return; node.g.gain.cancelScheduledValues(when); node.g.gain.setValueAtTime(1, when); node.g.gain.linearRampToValueAtTime(0, when + fade); try { node.s.stop(when + fade + 0.01); } catch { /* it never started */ } }
+let solo = null; const hush = () => { if (solo) { drop(solo); solo = null; } };
+const pictured = () => !!S.video && video.readyState >= 1 && !video.error;
+
+async function play(at = T.pos, { until = null, back = null } = {}) {
+  if (!S.ready) return; const run = ++T.run; audio(); hush(); drop(T.node); T.node = null; if (at >= S.length - 0.01) at = 0;
+  if (ctx.state !== 'running') await ctx.resume();
+  const seen = pictured() && at < video.duration - 0.02;
+  if (seen && (Math.abs(video.currentTime - at) > 0.004 || video.seeking)) { video.pause(); await seek(at); }
+  if (run !== T.run) return;
+  M.buf ??= bufferOf(M.L, M.R);
+  const when = ctx.currentTime + Math.max(0.04, seen ? T.lag + 0.02 - delay() : 0); T.zero = when - at; T.start = at; T.node = begin(M.buf, when, at, at ? 0.004 : 0);
+  Object.assign(T, { on: true, until, back, ema: 0, frames: 0 }); stats.heard = performance.now() + (when - heardAt()) * 1000; body.classList.add('playing'); $('play').setAttribute('aria-label', 'Pause');
+  if (seen) { video.playbackRate = 1; setTimeout(() => { if (run === T.run) video.play().catch(() => {}); }, Math.max(0, stats.heard - performance.now() - T.lag * 1000)); }
+}
+const seek = (t) => new Promise((ok) => { const end = () => { clearTimeout(h); video.removeEventListener('seeked', end); ok(); }, h = setTimeout(end, 700); video.addEventListener('seeked', end); video.currentTime = t; });
+function pause(at = now()) { T.run++; if (T.on) { drop(T.node); T.node = null; T.on = false; video.pause(); body.classList.remove('playing'); $('play').setAttribute('aria-label', 'Play'); } hush(); go(at); }
+function go(t, scrub) { T.pos = clamp(t, 0, S.length || 0); if (T.on) return; if (pictured() && !(scrub && video.seeking)) video.currentTime = Math.min(T.pos, Math.max(0, video.duration - 0.001)); paint(); }
+function swap() { // put the new mix in without a gap
+  M.buf = null; if (!T.on || !T.node) return; M.buf = bufferOf(M.L, M.R);
+  const when = Math.max(ctx.currentTime + 0.015, T.zero + T.start), old = T.node; T.node = begin(M.buf, when, when - T.zero, 0.012); drop(old, when); stats.heard = performance.now() + (when - heardAt()) * 1000;
+}
+function steer(drift) { // the picture speeds up or slows down a little; the sound is never touched
+  if (T.frames++ === 0) { T.lag = clamp(T.lag - drift, 0, 0.25); T.ema = drift; } else T.ema += (drift - T.ema) * 0.3;
+  stats.drift.push(drift); if (stats.drift.length > 20000) stats.drift.shift();
+  if (Math.abs(drift) > 0.25) { if (performance.now() - T.hard > 1000) { T.hard = performance.now(); video.currentTime = now() + 0.04; T.ema = 0; } return; }
+  const rate = Math.abs(T.ema) < 0.007 ? 1 : 1 - clamp(T.ema * 1.6, -0.1, 0.1); if (Math.abs(rate - video.playbackRate) > 0.004 || (rate === 1 && video.playbackRate !== 1)) video.playbackRate = rate;
+}
+if (video.requestVideoFrameCallback) { const frame = (_, m) => { video.requestVideoFrameCallback(frame); if (T.on && !video.paused && !video.seeking) { const a = heardAt(m.expectedDisplayTime) - T.zero; if (a > T.start) steer(m.mediaTime - a); } }; video.requestVideoFrameCallback(frame); }
+else setInterval(() => { if (T.on && !video.paused && !video.seeking && !video.ended && now() > T.start) steer(video.currentTime - now()); }, 100);
+video.addEventListener('waiting', () => { clearTimeout(T.stall); if (!T.on) return; const run = T.run; T.stall = setTimeout(() => { if (run === T.run && T.on && video.readyState < 3 && !video.ended) { const { until, back } = T, at = now(); pause(at); video.addEventListener('canplay', () => play(at, { until, back }), { once: true }); } }, 200); });
+
+let shown = '';
+function tick() {
+  requestAnimationFrame(tick); if (!S.ready || !T.on) return;
+  const t = now(); if (T.until !== null && t >= T.until) return pause(T.back ?? t); if (t >= S.length) return pause(S.length); paint(t, true);
+}
+function paint(t = now(), follow) {
+  const s = t.toFixed(3); if (s !== shown) { shown = s; $('pos').textContent = s; $('clock').textContent = t.toFixed(2); }
+  $('head').style.transform = `translateX(${(t * V.pps).toFixed(2)}px)`; if (!T.on) { $('ruler').setAttribute('aria-valuenow', s); $('ruler').setAttribute('aria-valuetext', `${s} seconds`); }
+  if (follow && V.pps > V.fit) { const x = t * V.pps - box.scrollLeft; if (x > box.clientWidth * 0.92 || x < 0) box.scrollLeft = t * V.pps - box.clientWidth * 0.1; }
+}
+requestAnimationFrame(tick);
+
+// ---------- the timeline ----------
+const box = $('timeline'), canvas = $('draw'), lanes = $('lanes'), V = { pps: 1, fit: 1, zoom: 1, width: 0, height: 0 }, ROW = 52, TOP = 28;
+const pen = canvas.getContext('2d'); let queued = false;
+function layout() { // every sound gets its own room, also when it is too short to hold its name
+  if (!S.ready) return; const w = box.clientWidth, old = V.pps; V.fit = Math.max(1, (w - 10) / S.length); V.pps = V.fit * V.zoom;
+  const width = Math.max(w, S.length * V.pps + 10), rows = { music: [], sound: [] };
+  for (const c of [...S.cues].sort((a, b) => a.start - b.start || a.index - b.index)) {
+    const need = Math.min(Math.max(44, c.seconds * V.pps, Math.min(170, c.name.length * 6.7 + 14)), width), x = clamp(c.start * V.pps, 0, width - need); c.x = x; c.w = need;
+    if (c.held && c.row !== undefined) continue; // a sound being dragged stays in its lane
+    const list = rows[c.kind]; let k = list.findIndex((end) => end <= x); if (k < 0) k = list.push(0) - 1; list[k] = x + need + 2; c.row = k;
+  }
+  const count = (k) => Math.max(rows[k].length, ...S.cues.filter((c) => c.kind === k).map((c) => c.row + 1), 0); V.sounds = count('sound');
+  V.width = width; V.height = TOP + (V.sounds + count('music')) * ROW + 6; $('tracks').style.width = `${width}px`; $('tracks').style.height = `${V.height}px`; $('len').textContent = `/ ${S.length.toFixed(3)}`;
+  for (const c of S.cues) { const b = c.button; b.style.left = `${c.x}px`; b.style.width = `${c.w}px`; b.style.top = `${laneOf(c) * ROW + 2}px`; b.className = `cue ${c.kind}${c.index === S.sel ? ' sel' : ''}${c.options.mute ? ' mute' : ''}${c.held ? ' drag' : ''}`; b.setAttribute('aria-label', `${c.name}, ${c.at.toFixed(2)} seconds${c.options.mute ? ', silenced' : ''}`); b.setAttribute('aria-pressed', c.index === S.sel); }
+  $('out').disabled = V.zoom <= 1; $('in').disabled = V.pps >= 1600; if (old !== V.pps) paint(); draw();
+}
+const laneOf = (c) => (c.kind === 'music' ? V.sounds + c.row : c.row);
+function draw() { if (!queued) { queued = true; requestAnimationFrame(() => { queued = false; drawNow(); }); } }
+function drawNow() {
+  const w = box.clientWidth, h = V.height, d = devicePixelRatio || 1, x0 = box.scrollLeft; if (canvas.width !== Math.round(w * d) || canvas.height !== Math.round(h * d)) { canvas.width = Math.round(w * d); canvas.height = Math.round(h * d); canvas.style.width = `${w}px`; canvas.style.height = `${h}px`; }
+  pen.setTransform(d, 0, 0, d, 0, 0); pen.clearRect(0, 0, w, h); pen.font = `11px ${getComputedStyle(body).fontFamily}`; pen.textBaseline = 'middle';
+  const step = [0.05, 0.1, 0.25, 0.5, 1, 2, 5, 10, 15, 30, 60, 120, 300, 600].find((s) => s * V.pps >= 52) || 1200, last = Math.min(S.length, (x0 + w) / V.pps);
+  for (let k = Math.floor(x0 / V.pps / step); k * step <= last + 1e-6; k++) { const x = Math.round(k * step * V.pps - x0) + 0.5; pen.fillStyle = '#232220'; pen.fillRect(x - 0.5, TOP - 4, 1, h); pen.fillStyle = '#98948c'; const t = String(+(k * step).toFixed(2)), tw = pen.measureText(t).width; if (x + tw + 4 < w) pen.fillText(t, Math.max(0, x) + 4, 14); }
+  pen.fillStyle = '#2e2d2b'; pen.fillRect(0, TOP - 1, w, 1); if (V.sounds && S.cues.some((c) => c.kind === 'music')) pen.fillRect(0, TOP + V.sounds * ROW + 1, w, 1);
+  const top = { music: 1e-6, sound: 1e-6 }; for (const c of S.cues) top[c.kind] = Math.max(top[c.kind], c.top * 10 ** ((c.options.gain || 0) / 20));
+  for (const c of S.cues) {
+    const y = TOP + laneOf(c) * ROW + 33, g = 10 ** ((c.options.gain || 0) / 20) / top[c.kind], a = Math.max(0, Math.floor(c.start * V.pps - x0)), b = Math.min(w, Math.ceil((c.start + c.seconds) * V.pps - x0)), per = RATE / 128 / V.pps, sel = c.index === S.sel, end = Math.min(w, S.length * V.pps - x0);
+    if (sel) { pen.fillStyle = '#231a14'; pen.fillRect(c.x - x0, y - 31, c.w, 48); pen.fillStyle = '#ff6b1a'; pen.fillRect(c.x - x0, y - 31, c.w, 1); }
+    pen.fillStyle = c.options.mute ? '#55524d' : sel ? '#ff6b1a' : c.kind === 'music' ? '#7d796f' : '#d0cbc1';
+    for (let x = a; x < Math.max(b, a + 1) && x < end; x++) {
+      const p = (x + x0 - c.start * V.pps) * per, i0 = Math.max(0, Math.floor(p)), i1 = Math.max(i0 + 1, Math.ceil(p + per)); let lo = 0, hi = 0;
+      for (let i = i0; i < i1 && 2 * i < c.shape.length; i++) { lo = Math.min(lo, c.shape[2 * i]); hi = Math.max(hi, c.shape[2 * i + 1]); }
+      const up = (hi * g) ** 0.7 * 15, dn = (-lo * g) ** 0.7 * 15; if (c.options.mute) pen.fillRect(x, y, 1, 1); else pen.fillRect(x, y - up, 1, Math.max(1, up + dn));
+    }
+  }
+}
+box.addEventListener('scroll', draw, { passive: true });
+new ResizeObserver(() => layout()).observe(box);
+const zoom = (k) => { const at = clamp(now() * V.pps - box.scrollLeft, 0, box.clientWidth), t = (box.scrollLeft + at) / V.pps; V.zoom = clamp(V.zoom * k, 1, Math.max(1, 1600 / V.fit)); layout(); box.scrollLeft = t * V.pps - at; };
+$('in').onclick = () => zoom(1.6); $('out').onclick = () => zoom(1 / 1.6);
+
+const timeAt = (e) => (e.clientX - $('tracks').getBoundingClientRect().left) / V.pps;
+{ // the ruler drags the playhead; an empty spot in the lanes puts it there
+  const ruler = $('ruler'); let was = false, held = false;
+  ruler.onpointerdown = (e) => { if (e.button) return; ruler.setPointerCapture(e.pointerId); held = true; was = T.on; pause(timeAt(e)); };
+  ruler.onpointermove = (e) => { if (held) go(timeAt(e), true); };
+  ruler.onpointerup = ruler.onpointercancel = () => { if (!held) return; held = false; go(T.pos); if (was) play(); };
+  lanes.onclick = (e) => { if (e.target !== lanes) return; const on = T.on; pause(timeAt(e)); if (on) play(); };
+}
+function buttons() {
+  lanes.replaceChildren(...S.cues.map((c) => {
+    const b = document.createElement('button'); b.type = 'button'; b.textContent = c.name; c.button = b; let from = null, moved = false;
+    b.onpointerdown = (e) => { if (e.button) return; from = { x: e.clientX, scroll: box.scrollLeft, at: c.at, before: snap(), far: e.pointerType === 'touch' ? 9 : 4 }; moved = false; b.setPointerCapture(e.pointerId); }; // held from the start: a drag may leave the box at once
+    b.onpointermove = (e) => {
+      if (!from) return; const dx = e.clientX - from.x + box.scrollLeft - from.scroll; if (!moved && Math.abs(dx) < from.far) return;
+      if (!moved) { moved = true; c.held = true; pause(); if (S.sel !== c.index) select(c.index); }
+      let at = Math.round((from.at + dx / V.pps) * 100) / 100; if (Math.abs(at - T.pos) * V.pps < 5) at = r3(T.pos); // catches on the playhead
+      move(c, at, false);
+    };
+    b.onpointerup = b.onpointercancel = (e) => { if (moved) { c.held = false; if (e.type === 'pointercancel') { move(c, from.at, false); layout(); } else if (c.at !== from.at) { commit(from.before); listen(c.index, 'place'); } else layout(); } from = null; };
+    b.onclick = () => { if (moved) { moved = false; return; } select(c.index); pause(); listen(c.index, 'alone'); };
+    b.onkeydown = (e) => { const way = { ArrowLeft: -1, ArrowRight: 1 }[e.key]; if (!way || e.metaKey || e.ctrlKey || e.altKey) return; e.preventDefault(); e.stopPropagation(); if (S.sel !== c.index) select(c.index); nudge(c, way * (e.shiftKey ? S.frame : 0.01)); };
+    return b;
+  }));
+}
+
+// ---------- changing a sound ----------
+const snap = () => S.cues.map((c) => ({ at: c.at, options: { ...c.options } })), plain = (c, key) => c.made[key] ?? NEUTRAL[key], valueOf = (c, key) => c.options[key] ?? plain(c, key);
+const same = (a, b) => a.at === b.at && [...new Set([...Object.keys(a.options), ...Object.keys(b.options)])].every((k) => a.options[k] === b.options[k]);
+let waiting = {}, busy = false, want = null, lastPlayed = 0;
+function set(c, key, value) { if (value === undefined || value === plain(c, key)) delete c.options[key]; else c.options[key] = value; changed(c); }
+function move(c, at, replay = true) { at = clamp(r3(at), 0, S.length); if (at === c.at) return; c.start += at - c.at; c.at = at; changed(c, replay); }
+function changed(c) { stats.asked = performance.now(); waiting[c.index] = { at: c.at, options: { ...c.options } }; layout(); panel(); flush(); }
+function flush() { if (busy || !worker || !Object.keys(waiting).length) return; busy = true; const cues = waiting; waiting = {}; worker.postMessage({ type: 'edit', cues, solo: want?.how === 'alone' && !T.on ? want.index : null }); }
+function commit(before) { S.done.push(before); if (S.done.length > 300) S.done.shift(); S.undone = []; settle(); }
+function restore(to) { S.cues.forEach((c, i) => { if (same(c, to[i])) return; c.start += to[i].at - c.at; c.at = to[i].at; c.options = { ...to[i].options }; changed(c); }); settle(); }
+function undo() { if (!S.done.length) return; S.undone.push(snap()); restore(S.done.pop()); }
+function redo() { if (!S.undone.length) return; S.done.push(snap()); restore(S.undone.pop()); }
+function nudge(c, by) { const before = snap(), at = c.at; move(c, at + by); if (c.at !== at) { commit(before); listen(c.index, 'place'); } }
+/** Plays a sound once everything asked for has been rendered. While the clip is running, the change is simply heard in the mix. */
+function listen(index, how = S.listen) { if (T.on && T.until === null) return; want = { index, how }; if (!busy && !Object.keys(waiting).length) { if (how === 'alone') worker?.postMessage({ type: 'solo', index }); else inPlace(index); } }
+function inPlace(i) { want = null; const c = S.cues[i], back = T.back ?? T.pos; play(Math.max(0, c.start - 0.7), { until: Math.min(S.length, c.start + clamp(c.seconds, 0.4, 2) + 0.3), back }); }
+async function alone({ L, R }) { want = null; const run = ++T.run; if (T.on) pause(T.back ?? now()); audio(); if (ctx.state !== 'running') await ctx.resume(); if (run < T.run - 1) return; hush(); const when = ctx.currentTime + 0.005; solo = begin(bufferOf(L, R), when, 0); lastPlayed = performance.now(); stats.heard = lastPlayed + (when - heardAt()) * 1000; }
+
+/** The text of sound.js with every change in it. What cannot be written there comes back as words. */
+function write() {
+  let text = S.source; const words = []; let why = '';
+  let readable = true; try { if (countCues(text) !== S.cues.length) throw new Error('The cues in the file do not match the ones it plays'); } catch (e) { readable = false; why = e.message; }
+  for (const c of S.cues) {
+    if (same(c, c.was)) continue; const change = {}; if (c.at !== c.was.at) change.at = c.at;
+    for (const k of new Set([...Object.keys(c.was.options), ...Object.keys(c.options)])) if (c.was.options[k] !== c.options[k]) change[k] = c.options[k] ?? null;
+    try { if (!readable) throw new Error(why); text = editCue(text, c.index, change, { neutral: c.made, was: c.was.at }); } catch (e) { why = e.message; words.push(inWords(c, change)); }
+  }
+  return { text, words, why };
+}
+function inWords(c, change) {
+  const say = { at: (v) => `move to ${r3(v)} s`, gain: (v) => `volume ${v > 0 ? '+' : ''}${v} dB (gain: ${v})`, heavy: (v) => `weight (heavy: ${v})`, bright: (v) => `brightness (bright: ${v})`, soft: (v) => `softness (soft: ${v})`, long: (v) => `length times ${v} (long: ${v})`, take: (v) => (v ? `another take (take: ${v})` : 'the first take'), mute: (v) => (v ? 'silence it (mute: true)' : 'bring it back (no mute)') };
+  return `${c.name}, cue ${c.index + 1} at ${r3(c.was.at)} s: ${Object.entries(change).map(([k, v]) => (say[k] || ((x) => `${k}: ${x}`))(v ?? plain(c, k) ?? 'as before')).join(', ')}`;
+}
+
+// ---------- saving ----------
+let saving = false, saved = '', copied = '', timer = 0;
+function settle() {
+  const { text, words, why } = write(); S.text = text; S.words = words; S.why = why; $('undo').disabled = !S.done.length; $('redo').disabled = !S.undone.length;
+  const w = $('words'); w.hidden = !words.length; if (words.length) { w.firstElementChild.textContent = `${why}. ${live ? 'These changes are not saved. ' : ''}Copy them for your agent.`; w.lastElementChild.replaceChildren(...words.map((t) => { const li = document.createElement('li'); li.textContent = t; return li; })); }
+  $('copy').textContent = 'Copy'; layout(); panel(); sheet();
+  if (live) { clearTimeout(timer); timer = setTimeout(save, 250); } show();
+}
+const pending = () => S.text !== saved;
+function show() {
+  if (S.conflict) state('Not saved', true); else if (S.words.length) state(S.text === copied ? 'Copied' : 'Not saved', S.text !== copied);
+  else if (!live) state(S.text === S.source ? '' : S.text === copied ? 'Copied' : 'Not copied', S.text !== copied); else state(pending() ? 'Saving' : 'Saved');
+}
+async function save() {
+  if (!live || saving || S.conflict || !pending()) return show(); saving = true; const text = S.text; show();
+  try {
+    const r = await fetch('/save', { method: 'POST', headers: { 'content-type': 'application/json', 'x-token': cfg.token }, body: JSON.stringify({ base: S.hash, source: text }) }), a = await r.json();
+    if (r.ok) { saved = text; S.hash = a.hash; S.version = a.version; }
+    else if (r.status === 409) { S.conflict = true; offer(); }
+    else { state('Not saved', true); note(a.error, { bad: true, action: 'Try again', run: () => { note(''); save(); } }); saving = false; return; }
+  } catch { saving = false; state('Not saved', true); note('The review server has stopped, so this is not saved. Copy keeps your version.', { bad: true, action: 'Try again', run: () => { note(''); save(); } }); return; }
+  saving = false; show(); if (pending() && !S.conflict) save(); else if (news) look();
+}
+const offer = () => { show(); note(`${cfg.file} was changed by someone else, so your last changes are not saved. Loading the new file drops them. Copy keeps your version.`, { bad: true, action: 'Load the new file', run: () => load() }); };
+let news = null; // the file on disk moved on
+function look() { if (saving || !S.ready) return; /* nothing to compare with until the first version is in */ const v = news; news = null; if (!v || v === S.version) return; if (pending() || S.words.length || S.conflict) { S.conflict = true; offer(); } else load(`${cfg.file} changed. This is the new version.`); }
+async function copy() {
+  const text = S.words.length ? `Changes for ${cfg.file}:\n${S.words.map((w) => `- ${w}`).join('\n')}${S.text !== S.source && !live ? `\n\nThe other changes are in this file:\n\n${S.text}` : ''}\n` : S.text; let ok = true;
+  try { await navigator.clipboard.writeText(text); } catch { const t = document.createElement('textarea'); t.value = text; t.className = 'sr'; body.append(t); t.select(); ok = document.execCommand('copy'); t.remove(); }
+  if (ok) { copied = S.text; $('copy').textContent = 'Copied'; setTimeout(() => { $('copy').textContent = 'Copy'; }, 1600); show(); } else note('This browser does not allow copying here.', { bad: true });
+}
+if (!live) addEventListener('beforeunload', (e) => { if (S.ready && (S.text !== S.source || S.words.length) && S.text !== copied) e.preventDefault(); });
+else addEventListener('beforeunload', (e) => { if (S.ready && pending()) { save(); e.preventDefault(); } });
+
+// ---------- the panel ----------
+for (const k of KNOBS) {
+  const row = document.createElement('div'), label = document.createElement('label'), slot = document.createElement('div'), mark = document.createElement('i'), input = document.createElement('input'), val = document.createElement('output'); let before = null;
+  row.className = 'knob'; slot.className = 'slot'; input.type = 'range'; input.id = `k-${k.key}`; input.step = k.step; label.htmlFor = input.id; label.textContent = k.name; val.htmlFor = input.id; slot.append(mark, input); row.append(label, slot, val); $('knobs').append(row); Object.assign(k, { row, input, mark, val, to: k.to || ((v) => v), back: k.back || ((v) => +v.toFixed(2)) });
+  input.oninput = () => { const c = S.cues[S.sel]; before ??= snap(); if (performance.now() - lastPlayed > 320) listenNext(c.index); set(c, k.key, k.back(+input.value)); };
+  input.onchange = () => { const c = S.cues[S.sel]; if (!before) return; const b = before; before = null; if (same(c, b[c.index])) return; commit(b); listen(c.index); };
+}
+const listenNext = (index) => { if (!(T.on && T.until === null) && S.listen === 'alone') want = { index, how: 'alone' }; };
+function panel() {
+  const c = S.cues[S.sel]; $('sound').hidden = !c; $('sheet').hidden = !!c; if (!c) return;
+  $('name').textContent = c.name;
+  for (const k of KNOBS) {
+    k.row.hidden = k.key !== 'gain' && !c.feel; if (k.row.hidden) continue;
+    const v = valueOf(c, k.key), was = c.was.options[k.key] ?? plain(c, k.key), p = k.to(v), lo = Math.min(k.min, Math.floor(k.to(was))), hi = Math.max(k.max, Math.ceil(k.to(was)));
+    k.input.min = lo; k.input.max = hi; if (Math.abs(+k.input.value - p) > k.step / 2 || document.activeElement !== k.input) k.input.value = p; k.input.setAttribute('aria-valuetext', k.say(v)); k.val.textContent = k.text(v); k.val.className = v === was ? 'off' : ''; k.row.classList.toggle('set', v !== was);
+    const u = (k.to(was) - lo) / (hi - lo); k.mark.style.left = `calc(6px + (100% - 12px) * ${u})`; // where the sound was when the page opened
+  }
+  $('at').textContent = `${c.at.toFixed(3)} s`; $('take').hidden = !c.feel; $('take').textContent = c.options.take ? `Another take (${c.options.take})` : 'Another take'; $('mute').textContent = c.options.mute ? 'Silenced' : 'Silence'; $('mute').setAttribute('aria-pressed', !!c.options.mute); $('reset').disabled = same(c, c.was); $('here').disabled = r3(T.pos) === c.at && !T.on;
+  $('alone').setAttribute('aria-pressed', S.listen === 'alone'); $('place').setAttribute('aria-pressed', S.listen === 'place');
+}
+function sheet() {
+  $('sheet').firstElementChild.replaceChildren(...[...S.cues].sort((a, b) => a.at - b.at).map((c) => { const li = document.createElement('li'), b = document.createElement('button'); b.append(...[c.at.toFixed(2), c.name, c.options.mute ? 'silent' : c.options.gain ? dbText(c.options.gain) : ''].map((t) => { const s = document.createElement('span'); s.textContent = t; return s; })); if (!same(c, c.was)) b.children[1].className = 'changed'; b.onclick = () => { select(c.index); pause(); listen(c.index, 'alone'); $('name').focus({ preventScroll: true }); }; li.append(b); return li; }));
+}
+function select(i) { S.sel = i; layout(); panel(); const c = S.cues[i]; if (c && V.pps > V.fit && (c.x < box.scrollLeft || c.x + 44 > box.scrollLeft + box.clientWidth)) box.scrollLeft = c.x - box.clientWidth / 3; }
+const current = (f) => () => { const c = S.cues[S.sel]; if (c) f(c); };
+const step = (f, how) => current((c) => { const before = snap(); f(c); if (same(c, before[c.index])) return; commit(before); listen(c.index, how); });
+$('take').onclick = step((c) => set(c, 'take', (c.options.take || 0) + 1));
+$('mute').onclick = current((c) => { const before = snap(); set(c, 'mute', !c.options.mute); commit(before); if (!c.options.mute) listen(c.index); else hush(); });
+$('reset').onclick = step((c) => { c.start += c.was.at - c.at; c.at = c.was.at; c.options = { ...c.was.options }; changed(c); });
+$('here').onclick = step((c) => move(c, now()), 'place');
+$('back').onclick = () => { const b = S.cues[S.sel]?.button; S.sel = -1; layout(); panel(); b?.focus({ preventScroll: true }); };
+$('alone').onclick = current((c) => { S.listen = 'alone'; panel(); if (T.on) pause(T.back ?? now()); listen(c.index); });
+$('place').onclick = current((c) => { S.listen = 'place'; panel(); if (T.on) pause(T.back ?? now()); listen(c.index); });
+for (const b of $('when').querySelectorAll('[data-by]')) b.onclick = current((c) => nudge(c, b.dataset.by.endsWith('frame') ? (b.dataset.by[0] === '-' ? -1 : 1) * S.frame : +b.dataset.by));
+const toggle = () => { if (T.on) pause(); else play(); };
+$('play').onclick = toggle; video.onclick = toggle; $('undo').onclick = undo; $('redo').onclick = redo; $('copy').onclick = copy;
+
+addEventListener('keydown', (e) => {
+  const el = e.target, range = el.matches?.('input[type=range]'), taken = el.matches?.('button, a, textarea, input:not([type=range])'), cmd = e.metaKey || e.ctrlKey;
+  if (cmd && !e.altKey && e.key.toLowerCase() === 'z') { e.preventDefault(); return e.shiftKey ? redo() : undo(); }
+  if (cmd && e.key.toLowerCase() === 'y') { e.preventDefault(); return redo(); }
+  if (cmd || e.altKey || !S.ready) return;
+  if (e.key === ' ' && !taken) { e.preventDefault(); if (!e.repeat) toggle(); }
+  else if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && !range) { e.preventDefault(); const on = T.on; pause(now() + (e.key === 'ArrowLeft' ? -1 : 1) * (e.shiftKey ? 1 : S.frame)); if (on) play(); panel(); }
+  else if (e.key === 'Home' && !range) { e.preventDefault(); const on = T.on; pause(0); if (on) play(); }
+  else if (e.key === 'Escape' && S.sel >= 0) $('back').click();
+});
+
+// ---------- loading ----------
+let worker = null, round = 0;
+async function picture(name) { // resolves when its length is known, or when it cannot be shown
+  if (name === S.video && !video.error) return; S.video = null; body.classList.add('novideo'); if (!name) return;
+  let src; if (live) src = `/media?f=${encodeURIComponent(name)}`; else { const el = $('film'); if (!el || cfg.video !== name) return note(`${name} is not inside this page, so there is only sound.`); const raw = atob(el.textContent.trim()), bytes = new Uint8Array(raw.length); for (let i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i); src = URL.createObjectURL(new Blob([bytes], { type: cfg.type })); }
+  const ok = await new Promise((done) => { const h = setTimeout(() => done(false), 8000), end = (x) => () => { clearTimeout(h); done(x); }; video.onloadedmetadata = end(true); video.onerror = end(false); video.src = src; video.load(); });
+  if (ok) { S.video = name; body.classList.remove('novideo'); return; }
+  let why = 'this browser cannot play it'; if (live) try { const r = await fetch(src, { headers: { range: 'bytes=0-0' } }); if (!r.ok) why = (await r.json()).error; } catch { /* keep the general reason */ }
+  note(`${name} is not shown: ${why}`, { bad: true });
+}
+function start(seconds) {
+  const w = new Worker(live ? '/worker.js' : URL.createObjectURL(new Blob([$('worker').textContent], { type: 'text/javascript' })));
+  return new Promise((ok, no) => {
+    const late = setTimeout(() => { w.terminate(); no(new Error(`${cfg.file} took more than 30 seconds, so it was stopped. Look for a loop that never ends.`)); }, 30000), fail = (e) => { clearTimeout(late); w.terminate(); no(e); };
+    w.onerror = (e) => fail(new Error(e.message || 'The sound engine did not start')); w.onmessage = ({ data }) => { if (data.type === 'failed') { const m = /\/project\/([^\s:?]+):(\d+)/.exec(data.stack); fail(new Error(`${m ? `${decodeURIComponent(m[1])} line ${m[2]}: ` : ''}${data.message}`)); } else if (data.type === 'ready') { clearTimeout(late); ok([w, data]); } };
+    w.postMessage({ type: 'load', seconds, entry: cfg.entry, modules: live ? null : cfg.modules });
+  });
+}
+async function load(message = '') {
+  const me = ++round, first = !S.ready;
+  try {
+    const got = live ? await (await fetch('/state')).json() : { source: cfg.source, fps: cfg.fps }; if (me !== round) return;
+    S.version = got.version; if (got.error) throw new Error(got.error);
+    let film = findVideo(got.source); await picture(film); let [w, d] = await start(S.video ? video.duration : null);
+    if (d.video && d.video !== film) { await picture(d.video); if (S.video) { w.terminate(); [w, d] = await start(video.duration); } } // the name was made by code
+    if (me !== round) return w.terminate();
+    worker?.terminate(); worker = w; w.onmessage = hear; w.onerror = null; busy = false; waiting = {}; want = null;
+    const sel = S.cues[S.sel]?.name; const { L, R } = d; Object.assign(M, { L, R, buf: null });
+    Object.assign(S, { source: got.source, text: got.source, hash: got.hash, length: d.length, frame: got.fps ? 1 / got.fps : 1 / 60, done: [], undone: [], conflict: false, ready: true }); saved = got.source; copied = '';
+    S.cues = d.cues.map((c) => ({ ...c, name: String(c.name), kind: c.kind === 'music' ? 'music' : 'sound', top: peak(c.shape), was: { at: c.at, options: { ...c.options } } })); S.sel = S.cues.findIndex((c) => c.name === sel);
+    $('wait').hidden = true; $('tracks').hidden = false; $('play').disabled = $('copy').disabled = false; $('ruler').setAttribute('aria-valuemax', S.length); buttons(); settle(); clearTimeout(timer);
+    if (T.on) swap(); else go(Math.min(T.pos, S.length)); if (message || !$('note').className) note(message); if (first && news) look();
+  } catch (e) { if (me !== round) return; $('wait').textContent = 'No sound yet'; note(`${first ? '' : 'The new version does not work, so you still hear the old one. '}${e.message}`, { bad: true, action: 'Try again', run: () => { note(''); load(); } }); if (!first) { S.conflict = true; show(); } else state(''); }
+}
+const peak = (y) => { let t = 0; for (const x of y) if (Math.abs(x) > t) t = Math.abs(x); return t; };
+function hear({ data: d }) {
+  if (d.type === 'solo') { if (want) alone(d.solo); return; }
+  if (d.type === 'trouble') return note(d.message, { bad: true });
+  const p = d.type === 'mix' ? d : d.patch; if (d.type === 'mix' && (busy || Object.keys(waiting).length)) return; // already out of date
+  if (d.type === 'edited') { busy = false; stats.ms = d.ms; for (const c of d.cues) { const q = S.cues[c.index]; if (!waiting[c.index]) q.start = c.start; q.seconds = c.seconds; if (c.shape) { q.shape = c.shape; q.top = peak(c.shape); } } layout(); }
+  if (p) { M.L.set(p.L, p.from); M.R.set(p.R, p.from); swap(); }
+  if (d.type === 'edited') { if (want && !Object.keys(waiting).length) { if (want.how === 'place') inPlace(want.index); else if (d.solo?.index === want.index) alone(d.solo); else worker.postMessage({ type: 'solo', index: want.index }); } else if (d.solo) alone(d.solo); flush(); }
+}
+$('file').textContent = cfg.file; document.title = `${cfg.file} · ${cfg.app}`;
+if (live) { const ears = new EventSource('/events'); ears.onmessage = (e) => { news = e.data; look(); }; }
+globalThis.review = { S, T, M, stats, video, now, play, pause, get ctx() { return ctx; }, get out() { return out; }, heardAt }; // for tests and for the curious
+load();
+</script>
+</body>
+</html>

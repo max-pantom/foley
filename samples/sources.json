@@ -1,0 +1,3774 @@
+{
+ "note": "Every file in this folder comes from the sources below. All are CC0 1.0 Universal.",
+ "files": [
+  {
+   "file": "grand.bin",
+   "instrument": "grand",
+   "license": "CC0-1.0",
+   "sources": [
+    {
+     "repo": "github.com/sgossner/VCSL",
+     "commit": "2a79b53be5a3b8d273bdc9491a6dc3e129cf3dd1",
+     "path": "Chordophones/Zithers/Grand Piano, Steinway B/Sus/JHPiano_Sus_Close_C1_vl2_rr1.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VCSL",
+     "commit": "2a79b53be5a3b8d273bdc9491a6dc3e129cf3dd1",
+     "path": "Chordophones/Zithers/Grand Piano, Steinway B/Sus/JHPiano_Sus_Close_E1_vl2_rr1.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VCSL",
+     "commit": "2a79b53be5a3b8d273bdc9491a6dc3e129cf3dd1",
+     "path": "Chordophones/Zithers/Grand Piano, Steinway B/Sus/JHPiano_Sus_Close_G#1_vl2_rr1.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VCSL",
+     "commit": "2a79b53be5a3b8d273bdc9491a6dc3e129cf3dd1",
+     "path": "Chordophones/Zithers/Grand Piano, Steinway B/Sus/JHPiano_Sus_Close_C2_vl2_rr1.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VCSL",
+     "commit": "2a79b53be5a3b8d273bdc9491a6dc3e129cf3dd1",
+     "path": "Chordophones/Zithers/Grand Piano, Steinway B/Sus/JHPiano_Sus_Close_E2_vl2_rr1.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VCSL",
+     "commit": "2a79b53be5a3b8d273bdc9491a6dc3e129cf3dd1",
+     "path": "Chordophones/Zithers/Grand Piano, Steinway B/Sus/JHPiano_Sus_Close_G#2_vl2_rr1.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VCSL",
+     "commit": "2a79b53be5a3b8d273bdc9491a6dc3e129cf3dd1",
+     "path": "Chordophones/Zithers/Grand Piano, Steinway B/Sus/JHPiano_Sus_Close_C3_vl2_rr1.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VCSL",
+     "commit": "2a79b53be5a3b8d273bdc9491a6dc3e129cf3dd1",
+     "path": "Chordophones/Zithers/Grand Piano, Steinway B/Sus/JHPiano_Sus_Close_E3_vl2_rr1.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VCSL",
+     "commit": "2a79b53be5a3b8d273bdc9491a6dc3e129cf3dd1",
+     "path": "Chordophones/Zithers/Grand Piano, Steinway B/Sus/JHPiano_Sus_Close_G#3_vl2_rr1.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VCSL",
+     "commit": "2a79b53be5a3b8d273bdc9491a6dc3e129cf3dd1",
+     "path": "Chordophones/Zithers/Grand Piano, Steinway B/Sus/JHPiano_Sus_Close_C4_vl2_rr1.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VCSL",
+     "commit": "2a79b53be5a3b8d273bdc9491a6dc3e129cf3dd1",
+     "path": "Chordophones/Zithers/Grand Piano, Steinway B/Sus/JHPiano_Sus_Close_E4_vl2_rr1.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VCSL",
+     "commit": "2a79b53be5a3b8d273bdc9491a6dc3e129cf3dd1",
+     "path": "Chordophones/Zithers/Grand Piano, Steinway B/Sus/JHPiano_Sus_Close_G#4_vl2_rr1.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VCSL",
+     "commit": "2a79b53be5a3b8d273bdc9491a6dc3e129cf3dd1",
+     "path": "Chordophones/Zithers/Grand Piano, Steinway B/Sus/JHPiano_Sus_Close_C5_vl2_rr1.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VCSL",
+     "commit": "2a79b53be5a3b8d273bdc9491a6dc3e129cf3dd1",
+     "path": "Chordophones/Zithers/Grand Piano, Steinway B/Sus/JHPiano_Sus_Close_E5_vl2_rr1.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VCSL",
+     "commit": "2a79b53be5a3b8d273bdc9491a6dc3e129cf3dd1",
+     "path": "Chordophones/Zithers/Grand Piano, Steinway B/Sus/JHPiano_Sus_Close_G#5_vl2_rr1.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VCSL",
+     "commit": "2a79b53be5a3b8d273bdc9491a6dc3e129cf3dd1",
+     "path": "Chordophones/Zithers/Grand Piano, Steinway B/Sus/JHPiano_Sus_Close_C6_vl2_rr1.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VCSL",
+     "commit": "2a79b53be5a3b8d273bdc9491a6dc3e129cf3dd1",
+     "path": "Chordophones/Zithers/Grand Piano, Steinway B/Sus/JHPiano_Sus_Close_G#6_vl2_rr1.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VCSL",
+     "commit": "2a79b53be5a3b8d273bdc9491a6dc3e129cf3dd1",
+     "path": "Chordophones/Zithers/Grand Piano, Steinway B/Sus/JHPiano_Sus_Close_C1_vl4_rr1.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VCSL",
+     "commit": "2a79b53be5a3b8d273bdc9491a6dc3e129cf3dd1",
+     "path": "Chordophones/Zithers/Grand Piano, Steinway B/Sus/JHPiano_Sus_Close_E1_vl4_rr1.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VCSL",
+     "commit": "2a79b53be5a3b8d273bdc9491a6dc3e129cf3dd1",
+     "path": "Chordophones/Zithers/Grand Piano, Steinway B/Sus/JHPiano_Sus_Close_G#1_vl4_rr1.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VCSL",
+     "commit": "2a79b53be5a3b8d273bdc9491a6dc3e129cf3dd1",
+     "path": "Chordophones/Zithers/Grand Piano, Steinway B/Sus/JHPiano_Sus_Close_C2_vl4_rr1.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VCSL",
+     "commit": "2a79b53be5a3b8d273bdc9491a6dc3e129cf3dd1",
+     "path": "Chordophones/Zithers/Grand Piano, Steinway B/Sus/JHPiano_Sus_Close_E2_vl4_rr1.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VCSL",
+     "commit": "2a79b53be5a3b8d273bdc9491a6dc3e129cf3dd1",
+     "path": "Chordophones/Zithers/Grand Piano, Steinway B/Sus/JHPiano_Sus_Close_G#2_vl4_rr1.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VCSL",
+     "commit": "2a79b53be5a3b8d273bdc9491a6dc3e129cf3dd1",
+     "path": "Chordophones/Zithers/Grand Piano, Steinway B/Sus/JHPiano_Sus_Close_C3_vl4_rr1.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VCSL",
+     "commit": "2a79b53be5a3b8d273bdc9491a6dc3e129cf3dd1",
+     "path": "Chordophones/Zithers/Grand Piano, Steinway B/Sus/JHPiano_Sus_Close_E3_vl4_rr1.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VCSL",
+     "commit": "2a79b53be5a3b8d273bdc9491a6dc3e129cf3dd1",
+     "path": "Chordophones/Zithers/Grand Piano, Steinway B/Sus/JHPiano_Sus_Close_G#3_vl4_rr1.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VCSL",
+     "commit": "2a79b53be5a3b8d273bdc9491a6dc3e129cf3dd1",
+     "path": "Chordophones/Zithers/Grand Piano, Steinway B/Sus/JHPiano_Sus_Close_C4_vl4_rr1.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VCSL",
+     "commit": "2a79b53be5a3b8d273bdc9491a6dc3e129cf3dd1",
+     "path": "Chordophones/Zithers/Grand Piano, Steinway B/Sus/JHPiano_Sus_Close_E4_vl4_rr1.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VCSL",
+     "commit": "2a79b53be5a3b8d273bdc9491a6dc3e129cf3dd1",
+     "path": "Chordophones/Zithers/Grand Piano, Steinway B/Sus/JHPiano_Sus_Close_G#4_vl4_rr1.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VCSL",
+     "commit": "2a79b53be5a3b8d273bdc9491a6dc3e129cf3dd1",
+     "path": "Chordophones/Zithers/Grand Piano, Steinway B/Sus/JHPiano_Sus_Close_C5_vl4_rr1.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VCSL",
+     "commit": "2a79b53be5a3b8d273bdc9491a6dc3e129cf3dd1",
+     "path": "Chordophones/Zithers/Grand Piano, Steinway B/Sus/JHPiano_Sus_Close_E5_vl4_rr1.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VCSL",
+     "commit": "2a79b53be5a3b8d273bdc9491a6dc3e129cf3dd1",
+     "path": "Chordophones/Zithers/Grand Piano, Steinway B/Sus/JHPiano_Sus_Close_G#5_vl4_rr1.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VCSL",
+     "commit": "2a79b53be5a3b8d273bdc9491a6dc3e129cf3dd1",
+     "path": "Chordophones/Zithers/Grand Piano, Steinway B/Sus/JHPiano_Sus_Close_C6_vl4_rr1.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VCSL",
+     "commit": "2a79b53be5a3b8d273bdc9491a6dc3e129cf3dd1",
+     "path": "Chordophones/Zithers/Grand Piano, Steinway B/Sus/JHPiano_Sus_Close_G#6_vl4_rr1.wav",
+     "license": "CC0-1.0"
+    }
+   ]
+  },
+  {
+   "file": "parlor.bin",
+   "instrument": "parlor",
+   "license": "CC0-1.0",
+   "sources": [
+    {
+     "repo": "github.com/sgossner/VCSL",
+     "commit": "2a79b53be5a3b8d273bdc9491a6dc3e129cf3dd1",
+     "path": "Chordophones/Zithers/Upright Piano, Knight/Sustains/Player_vl1_rr1_C#1.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VCSL",
+     "commit": "2a79b53be5a3b8d273bdc9491a6dc3e129cf3dd1",
+     "path": "Chordophones/Zithers/Upright Piano, Knight/Sustains/Player_vl1_rr1_F1.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VCSL",
+     "commit": "2a79b53be5a3b8d273bdc9491a6dc3e129cf3dd1",
+     "path": "Chordophones/Zithers/Upright Piano, Knight/Sustains/Player_vl1_rr1_A1.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VCSL",
+     "commit": "2a79b53be5a3b8d273bdc9491a6dc3e129cf3dd1",
+     "path": "Chordophones/Zithers/Upright Piano, Knight/Sustains/Player_vl1_rr1_C#2.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VCSL",
+     "commit": "2a79b53be5a3b8d273bdc9491a6dc3e129cf3dd1",
+     "path": "Chordophones/Zithers/Upright Piano, Knight/Sustains/Player_vl1_rr1_F2.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VCSL",
+     "commit": "2a79b53be5a3b8d273bdc9491a6dc3e129cf3dd1",
+     "path": "Chordophones/Zithers/Upright Piano, Knight/Sustains/Player_vl1_rr1_A2.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VCSL",
+     "commit": "2a79b53be5a3b8d273bdc9491a6dc3e129cf3dd1",
+     "path": "Chordophones/Zithers/Upright Piano, Knight/Sustains/Player_vl1_rr1_C#3.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VCSL",
+     "commit": "2a79b53be5a3b8d273bdc9491a6dc3e129cf3dd1",
+     "path": "Chordophones/Zithers/Upright Piano, Knight/Sustains/Player_vl1_rr1_F3.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VCSL",
+     "commit": "2a79b53be5a3b8d273bdc9491a6dc3e129cf3dd1",
+     "path": "Chordophones/Zithers/Upright Piano, Knight/Sustains/Player_vl1_rr1_A3.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VCSL",
+     "commit": "2a79b53be5a3b8d273bdc9491a6dc3e129cf3dd1",
+     "path": "Chordophones/Zithers/Upright Piano, Knight/Sustains/Player_vl1_rr1_C#4.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VCSL",
+     "commit": "2a79b53be5a3b8d273bdc9491a6dc3e129cf3dd1",
+     "path": "Chordophones/Zithers/Upright Piano, Knight/Sustains/Player_vl1_rr1_F4.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VCSL",
+     "commit": "2a79b53be5a3b8d273bdc9491a6dc3e129cf3dd1",
+     "path": "Chordophones/Zithers/Upright Piano, Knight/Sustains/Player_vl1_rr1_A4.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VCSL",
+     "commit": "2a79b53be5a3b8d273bdc9491a6dc3e129cf3dd1",
+     "path": "Chordophones/Zithers/Upright Piano, Knight/Sustains/Player_vl1_rr1_C#5.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VCSL",
+     "commit": "2a79b53be5a3b8d273bdc9491a6dc3e129cf3dd1",
+     "path": "Chordophones/Zithers/Upright Piano, Knight/Sustains/Player_vl1_rr1_F5.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VCSL",
+     "commit": "2a79b53be5a3b8d273bdc9491a6dc3e129cf3dd1",
+     "path": "Chordophones/Zithers/Upright Piano, Knight/Sustains/Player_vl1_rr1_A5.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VCSL",
+     "commit": "2a79b53be5a3b8d273bdc9491a6dc3e129cf3dd1",
+     "path": "Chordophones/Zithers/Upright Piano, Knight/Sustains/Player_vl1_rr1_C#6.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VCSL",
+     "commit": "2a79b53be5a3b8d273bdc9491a6dc3e129cf3dd1",
+     "path": "Chordophones/Zithers/Upright Piano, Knight/Sustains/Player_vl2_rr1_C#1.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VCSL",
+     "commit": "2a79b53be5a3b8d273bdc9491a6dc3e129cf3dd1",
+     "path": "Chordophones/Zithers/Upright Piano, Knight/Sustains/Player_vl2_rr1_F1.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VCSL",
+     "commit": "2a79b53be5a3b8d273bdc9491a6dc3e129cf3dd1",
+     "path": "Chordophones/Zithers/Upright Piano, Knight/Sustains/Player_vl2_rr1_A1.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VCSL",
+     "commit": "2a79b53be5a3b8d273bdc9491a6dc3e129cf3dd1",
+     "path": "Chordophones/Zithers/Upright Piano, Knight/Sustains/Player_vl2_rr1_C#2.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VCSL",
+     "commit": "2a79b53be5a3b8d273bdc9491a6dc3e129cf3dd1",
+     "path": "Chordophones/Zithers/Upright Piano, Knight/Sustains/Player_vl2_rr1_F2.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VCSL",
+     "commit": "2a79b53be5a3b8d273bdc9491a6dc3e129cf3dd1",
+     "path": "Chordophones/Zithers/Upright Piano, Knight/Sustains/Player_vl2_rr1_A2.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VCSL",
+     "commit": "2a79b53be5a3b8d273bdc9491a6dc3e129cf3dd1",
+     "path": "Chordophones/Zithers/Upright Piano, Knight/Sustains/Player_vl2_rr1_C#3.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VCSL",
+     "commit": "2a79b53be5a3b8d273bdc9491a6dc3e129cf3dd1",
+     "path": "Chordophones/Zithers/Upright Piano, Knight/Sustains/Player_vl2_rr1_F3.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VCSL",
+     "commit": "2a79b53be5a3b8d273bdc9491a6dc3e129cf3dd1",
+     "path": "Chordophones/Zithers/Upright Piano, Knight/Sustains/Player_vl2_rr1_A3.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VCSL",
+     "commit": "2a79b53be5a3b8d273bdc9491a6dc3e129cf3dd1",
+     "path": "Chordophones/Zithers/Upright Piano, Knight/Sustains/Player_vl2_rr1_C#4.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VCSL",
+     "commit": "2a79b53be5a3b8d273bdc9491a6dc3e129cf3dd1",
+     "path": "Chordophones/Zithers/Upright Piano, Knight/Sustains/Player_vl2_rr1_F4.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VCSL",
+     "commit": "2a79b53be5a3b8d273bdc9491a6dc3e129cf3dd1",
+     "path": "Chordophones/Zithers/Upright Piano, Knight/Sustains/Player_vl2_rr1_A4.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VCSL",
+     "commit": "2a79b53be5a3b8d273bdc9491a6dc3e129cf3dd1",
+     "path": "Chordophones/Zithers/Upright Piano, Knight/Sustains/Player_vl2_rr1_C#5.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VCSL",
+     "commit": "2a79b53be5a3b8d273bdc9491a6dc3e129cf3dd1",
+     "path": "Chordophones/Zithers/Upright Piano, Knight/Sustains/Player_vl2_rr1_F5.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VCSL",
+     "commit": "2a79b53be5a3b8d273bdc9491a6dc3e129cf3dd1",
+     "path": "Chordophones/Zithers/Upright Piano, Knight/Sustains/Player_vl2_rr1_A5.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VCSL",
+     "commit": "2a79b53be5a3b8d273bdc9491a6dc3e129cf3dd1",
+     "path": "Chordophones/Zithers/Upright Piano, Knight/Sustains/Player_vl2_rr1_C#6.wav",
+     "license": "CC0-1.0"
+    }
+   ]
+  },
+  {
+   "file": "fmpiano.bin",
+   "instrument": "fmpiano",
+   "license": "CC0-1.0",
+   "sources": [
+    {
+     "repo": "github.com/sgossner/VCSL",
+     "commit": "2a79b53be5a3b8d273bdc9491a6dc3e129cf3dd1",
+     "path": "Electrophones/TX81Z/FM Piano/FMPiano_E1_vl1.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VCSL",
+     "commit": "2a79b53be5a3b8d273bdc9491a6dc3e129cf3dd1",
+     "path": "Electrophones/TX81Z/FM Piano/FMPiano_C2_vl1.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VCSL",
+     "commit": "2a79b53be5a3b8d273bdc9491a6dc3e129cf3dd1",
+     "path": "Electrophones/TX81Z/FM Piano/FMPiano_E2_vl1.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VCSL",
+     "commit": "2a79b53be5a3b8d273bdc9491a6dc3e129cf3dd1",
+     "path": "Electrophones/TX81Z/FM Piano/FMPiano_G#2_vl1.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VCSL",
+     "commit": "2a79b53be5a3b8d273bdc9491a6dc3e129cf3dd1",
+     "path": "Electrophones/TX81Z/FM Piano/FMPiano_C3_vl1.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VCSL",
+     "commit": "2a79b53be5a3b8d273bdc9491a6dc3e129cf3dd1",
+     "path": "Electrophones/TX81Z/FM Piano/FMPiano_E3_vl1.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VCSL",
+     "commit": "2a79b53be5a3b8d273bdc9491a6dc3e129cf3dd1",
+     "path": "Electrophones/TX81Z/FM Piano/FMPiano_G#3_vl1.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VCSL",
+     "commit": "2a79b53be5a3b8d273bdc9491a6dc3e129cf3dd1",
+     "path": "Electrophones/TX81Z/FM Piano/FMPiano_C4_vl1.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VCSL",
+     "commit": "2a79b53be5a3b8d273bdc9491a6dc3e129cf3dd1",
+     "path": "Electrophones/TX81Z/FM Piano/FMPiano_E4_vl1.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VCSL",
+     "commit": "2a79b53be5a3b8d273bdc9491a6dc3e129cf3dd1",
+     "path": "Electrophones/TX81Z/FM Piano/FMPiano_G#4_vl1.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VCSL",
+     "commit": "2a79b53be5a3b8d273bdc9491a6dc3e129cf3dd1",
+     "path": "Electrophones/TX81Z/FM Piano/FMPiano_C5_vl1.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VCSL",
+     "commit": "2a79b53be5a3b8d273bdc9491a6dc3e129cf3dd1",
+     "path": "Electrophones/TX81Z/FM Piano/FMPiano_E5_vl1.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VCSL",
+     "commit": "2a79b53be5a3b8d273bdc9491a6dc3e129cf3dd1",
+     "path": "Electrophones/TX81Z/FM Piano/FMPiano_C6_vl1.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VCSL",
+     "commit": "2a79b53be5a3b8d273bdc9491a6dc3e129cf3dd1",
+     "path": "Electrophones/TX81Z/FM Piano/FMPiano_E1_vl3.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VCSL",
+     "commit": "2a79b53be5a3b8d273bdc9491a6dc3e129cf3dd1",
+     "path": "Electrophones/TX81Z/FM Piano/FMPiano_C2_vl3.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VCSL",
+     "commit": "2a79b53be5a3b8d273bdc9491a6dc3e129cf3dd1",
+     "path": "Electrophones/TX81Z/FM Piano/FMPiano_E2_vl3.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VCSL",
+     "commit": "2a79b53be5a3b8d273bdc9491a6dc3e129cf3dd1",
+     "path": "Electrophones/TX81Z/FM Piano/FMPiano_G#2_vl3.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VCSL",
+     "commit": "2a79b53be5a3b8d273bdc9491a6dc3e129cf3dd1",
+     "path": "Electrophones/TX81Z/FM Piano/FMPiano_C3_vl3.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VCSL",
+     "commit": "2a79b53be5a3b8d273bdc9491a6dc3e129cf3dd1",
+     "path": "Electrophones/TX81Z/FM Piano/FMPiano_E3_vl3.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VCSL",
+     "commit": "2a79b53be5a3b8d273bdc9491a6dc3e129cf3dd1",
+     "path": "Electrophones/TX81Z/FM Piano/FMPiano_G#3_vl3.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VCSL",
+     "commit": "2a79b53be5a3b8d273bdc9491a6dc3e129cf3dd1",
+     "path": "Electrophones/TX81Z/FM Piano/FMPiano_C4_vl3.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VCSL",
+     "commit": "2a79b53be5a3b8d273bdc9491a6dc3e129cf3dd1",
+     "path": "Electrophones/TX81Z/FM Piano/FMPiano_E4_vl3.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VCSL",
+     "commit": "2a79b53be5a3b8d273bdc9491a6dc3e129cf3dd1",
+     "path": "Electrophones/TX81Z/FM Piano/FMPiano_G#4_vl3.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VCSL",
+     "commit": "2a79b53be5a3b8d273bdc9491a6dc3e129cf3dd1",
+     "path": "Electrophones/TX81Z/FM Piano/FMPiano_C5_vl3.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VCSL",
+     "commit": "2a79b53be5a3b8d273bdc9491a6dc3e129cf3dd1",
+     "path": "Electrophones/TX81Z/FM Piano/FMPiano_E5_vl3.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VCSL",
+     "commit": "2a79b53be5a3b8d273bdc9491a6dc3e129cf3dd1",
+     "path": "Electrophones/TX81Z/FM Piano/FMPiano_C6_vl3.wav",
+     "license": "CC0-1.0"
+    }
+   ]
+  },
+  {
+   "file": "clavi.bin",
+   "instrument": "clavi",
+   "license": "CC0-1.0",
+   "sources": [
+    {
+     "repo": "github.com/sgossner/VCSL",
+     "commit": "2a79b53be5a3b8d273bdc9491a6dc3e129cf3dd1",
+     "path": "Electrophones/TX81Z/Clavisynth/Clavisynth_E1_vl2.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VCSL",
+     "commit": "2a79b53be5a3b8d273bdc9491a6dc3e129cf3dd1",
+     "path": "Electrophones/TX81Z/Clavisynth/Clavisynth_C2_vl2.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VCSL",
+     "commit": "2a79b53be5a3b8d273bdc9491a6dc3e129cf3dd1",
+     "path": "Electrophones/TX81Z/Clavisynth/Clavisynth_G#2_vl2.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VCSL",
+     "commit": "2a79b53be5a3b8d273bdc9491a6dc3e129cf3dd1",
+     "path": "Electrophones/TX81Z/Clavisynth/Clavisynth_E3_vl2.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VCSL",
+     "commit": "2a79b53be5a3b8d273bdc9491a6dc3e129cf3dd1",
+     "path": "Electrophones/TX81Z/Clavisynth/Clavisynth_C4_vl2.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VCSL",
+     "commit": "2a79b53be5a3b8d273bdc9491a6dc3e129cf3dd1",
+     "path": "Electrophones/TX81Z/Clavisynth/Clavisynth_G#4_vl2.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VCSL",
+     "commit": "2a79b53be5a3b8d273bdc9491a6dc3e129cf3dd1",
+     "path": "Electrophones/TX81Z/Clavisynth/Clavisynth_E5_vl2.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VCSL",
+     "commit": "2a79b53be5a3b8d273bdc9491a6dc3e129cf3dd1",
+     "path": "Electrophones/TX81Z/Clavisynth/Clavisynth_C6_vl2.wav",
+     "license": "CC0-1.0"
+    }
+   ]
+  },
+  {
+   "file": "harpsi.bin",
+   "instrument": "harpsi",
+   "license": "CC0-1.0",
+   "sources": [
+    {
+     "repo": "github.com/sgossner/VCSL",
+     "commit": "2a79b53be5a3b8d273bdc9491a6dc3e129cf3dd1",
+     "path": "Chordophones/Zithers/Harpsichord, English/Sustains/Normal/ZuckermannKitHarpsi_Normal_Sus_C1_rr1.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VCSL",
+     "commit": "2a79b53be5a3b8d273bdc9491a6dc3e129cf3dd1",
+     "path": "Chordophones/Zithers/Harpsichord, English/Sustains/Normal/ZuckermannKitHarpsi_Normal_Sus_E1_rr1.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VCSL",
+     "commit": "2a79b53be5a3b8d273bdc9491a6dc3e129cf3dd1",
+     "path": "Chordophones/Zithers/Harpsichord, English/Sustains/Normal/ZuckermannKitHarpsi_Normal_Sus_G#1_rr1.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VCSL",
+     "commit": "2a79b53be5a3b8d273bdc9491a6dc3e129cf3dd1",
+     "path": "Chordophones/Zithers/Harpsichord, English/Sustains/Normal/ZuckermannKitHarpsi_Normal_Sus_C2_rr1.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VCSL",
+     "commit": "2a79b53be5a3b8d273bdc9491a6dc3e129cf3dd1",
+     "path": "Chordophones/Zithers/Harpsichord, English/Sustains/Normal/ZuckermannKitHarpsi_Normal_Sus_E2_rr1.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VCSL",
+     "commit": "2a79b53be5a3b8d273bdc9491a6dc3e129cf3dd1",
+     "path": "Chordophones/Zithers/Harpsichord, English/Sustains/Normal/ZuckermannKitHarpsi_Normal_Sus_G#2_rr1.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VCSL",
+     "commit": "2a79b53be5a3b8d273bdc9491a6dc3e129cf3dd1",
+     "path": "Chordophones/Zithers/Harpsichord, English/Sustains/Normal/ZuckermannKitHarpsi_Normal_Sus_C3_rr1.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VCSL",
+     "commit": "2a79b53be5a3b8d273bdc9491a6dc3e129cf3dd1",
+     "path": "Chordophones/Zithers/Harpsichord, English/Sustains/Normal/ZuckermannKitHarpsi_Normal_Sus_E3_rr1.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VCSL",
+     "commit": "2a79b53be5a3b8d273bdc9491a6dc3e129cf3dd1",
+     "path": "Chordophones/Zithers/Harpsichord, English/Sustains/Normal/ZuckermannKitHarpsi_Normal_Sus_G#3_rr1.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VCSL",
+     "commit": "2a79b53be5a3b8d273bdc9491a6dc3e129cf3dd1",
+     "path": "Chordophones/Zithers/Harpsichord, English/Sustains/Normal/ZuckermannKitHarpsi_Normal_Sus_C4_rr1.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VCSL",
+     "commit": "2a79b53be5a3b8d273bdc9491a6dc3e129cf3dd1",
+     "path": "Chordophones/Zithers/Harpsichord, English/Sustains/Normal/ZuckermannKitHarpsi_Normal_Sus_E4_rr1.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VCSL",
+     "commit": "2a79b53be5a3b8d273bdc9491a6dc3e129cf3dd1",
+     "path": "Chordophones/Zithers/Harpsichord, English/Sustains/Normal/ZuckermannKitHarpsi_Normal_Sus_G#4_rr1.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VCSL",
+     "commit": "2a79b53be5a3b8d273bdc9491a6dc3e129cf3dd1",
+     "path": "Chordophones/Zithers/Harpsichord, English/Sustains/Normal/ZuckermannKitHarpsi_Normal_Sus_C5_rr1.wav",
+     "license": "CC0-1.0"
+    }
+   ]
+  },
+  {
+   "file": "chamberorgan.bin",
+   "instrument": "chamberorgan",
+   "license": "CC0-1.0",
+   "sources": [
+    {
+     "repo": "github.com/sgossner/VCSL",
+     "commit": "2a79b53be5a3b8d273bdc9491a6dc3e129cf3dd1",
+     "path": "Aerophones/Edge-blown Aerophones/Renaissance Organ/8'/RenOrgan_8foot_Room_C1_rr1.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VCSL",
+     "commit": "2a79b53be5a3b8d273bdc9491a6dc3e129cf3dd1",
+     "path": "Aerophones/Edge-blown Aerophones/Renaissance Organ/8'/RenOrgan_8foot_Room_E1_rr1.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VCSL",
+     "commit": "2a79b53be5a3b8d273bdc9491a6dc3e129cf3dd1",
+     "path": "Aerophones/Edge-blown Aerophones/Renaissance Organ/8'/RenOrgan_8foot_Room_G#1_rr1.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VCSL",
+     "commit": "2a79b53be5a3b8d273bdc9491a6dc3e129cf3dd1",
+     "path": "Aerophones/Edge-blown Aerophones/Renaissance Organ/8'/RenOrgan_8foot_Room_C2_rr1.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VCSL",
+     "commit": "2a79b53be5a3b8d273bdc9491a6dc3e129cf3dd1",
+     "path": "Aerophones/Edge-blown Aerophones/Renaissance Organ/8'/RenOrgan_8foot_Room_E2_rr1.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VCSL",
+     "commit": "2a79b53be5a3b8d273bdc9491a6dc3e129cf3dd1",
+     "path": "Aerophones/Edge-blown Aerophones/Renaissance Organ/8'/RenOrgan_8foot_Room_G#2_rr1.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VCSL",
+     "commit": "2a79b53be5a3b8d273bdc9491a6dc3e129cf3dd1",
+     "path": "Aerophones/Edge-blown Aerophones/Renaissance Organ/8'/RenOrgan_8foot_Room_C3_rr1.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VCSL",
+     "commit": "2a79b53be5a3b8d273bdc9491a6dc3e129cf3dd1",
+     "path": "Aerophones/Edge-blown Aerophones/Renaissance Organ/8'/RenOrgan_8foot_Room_E3_rr1.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VCSL",
+     "commit": "2a79b53be5a3b8d273bdc9491a6dc3e129cf3dd1",
+     "path": "Aerophones/Edge-blown Aerophones/Renaissance Organ/8'/RenOrgan_8foot_Room_G#3_rr1.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VCSL",
+     "commit": "2a79b53be5a3b8d273bdc9491a6dc3e129cf3dd1",
+     "path": "Aerophones/Edge-blown Aerophones/Renaissance Organ/8'/RenOrgan_8foot_Room_C4_rr1.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VCSL",
+     "commit": "2a79b53be5a3b8d273bdc9491a6dc3e129cf3dd1",
+     "path": "Aerophones/Edge-blown Aerophones/Renaissance Organ/8'/RenOrgan_8foot_Room_E4_rr1.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VCSL",
+     "commit": "2a79b53be5a3b8d273bdc9491a6dc3e129cf3dd1",
+     "path": "Aerophones/Edge-blown Aerophones/Renaissance Organ/8'/RenOrgan_8foot_Room_G#4_rr1.wav",
+     "license": "CC0-1.0"
+    }
+   ]
+  },
+  {
+   "file": "doublebass.bin",
+   "instrument": "doublebass",
+   "license": "CC0-1.0",
+   "sources": [
+    {
+     "repo": "github.com/sfzinstruments/karoryfer.meatbass",
+     "commit": "ac9e859564bda286ab5ec672d00ff1aa2fef2895",
+     "path": "Samples/pizz/c1_vl2_rr1.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/karoryfer.meatbass",
+     "commit": "ac9e859564bda286ab5ec672d00ff1aa2fef2895",
+     "path": "Samples/pizz/eb1_vl2_rr1.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/karoryfer.meatbass",
+     "commit": "ac9e859564bda286ab5ec672d00ff1aa2fef2895",
+     "path": "Samples/pizz/gb1_vl2_rr1.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/karoryfer.meatbass",
+     "commit": "ac9e859564bda286ab5ec672d00ff1aa2fef2895",
+     "path": "Samples/pizz/a1_vl2_rr1.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/karoryfer.meatbass",
+     "commit": "ac9e859564bda286ab5ec672d00ff1aa2fef2895",
+     "path": "Samples/pizz/c2_vl2_rr1.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/karoryfer.meatbass",
+     "commit": "ac9e859564bda286ab5ec672d00ff1aa2fef2895",
+     "path": "Samples/pizz/eb2_vl2_rr1.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/karoryfer.meatbass",
+     "commit": "ac9e859564bda286ab5ec672d00ff1aa2fef2895",
+     "path": "Samples/pizz/gb2_vl2_rr1.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/karoryfer.meatbass",
+     "commit": "ac9e859564bda286ab5ec672d00ff1aa2fef2895",
+     "path": "Samples/pizz/a2_vl2_rr1.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/karoryfer.meatbass",
+     "commit": "ac9e859564bda286ab5ec672d00ff1aa2fef2895",
+     "path": "Samples/pizz/c3_vl2_rr1.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/karoryfer.meatbass",
+     "commit": "ac9e859564bda286ab5ec672d00ff1aa2fef2895",
+     "path": "Samples/pizz/eb3_vl2_rr1.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/karoryfer.meatbass",
+     "commit": "ac9e859564bda286ab5ec672d00ff1aa2fef2895",
+     "path": "Samples/pizz/gb3_vl2_rr1.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/karoryfer.meatbass",
+     "commit": "ac9e859564bda286ab5ec672d00ff1aa2fef2895",
+     "path": "Samples/pizz/a3_vl2_rr1.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/karoryfer.meatbass",
+     "commit": "ac9e859564bda286ab5ec672d00ff1aa2fef2895",
+     "path": "Samples/pizz/c1_vl4_rr1.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/karoryfer.meatbass",
+     "commit": "ac9e859564bda286ab5ec672d00ff1aa2fef2895",
+     "path": "Samples/pizz/eb1_vl4_rr1.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/karoryfer.meatbass",
+     "commit": "ac9e859564bda286ab5ec672d00ff1aa2fef2895",
+     "path": "Samples/pizz/gb1_vl4_rr1.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/karoryfer.meatbass",
+     "commit": "ac9e859564bda286ab5ec672d00ff1aa2fef2895",
+     "path": "Samples/pizz/a1_vl4_rr1.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/karoryfer.meatbass",
+     "commit": "ac9e859564bda286ab5ec672d00ff1aa2fef2895",
+     "path": "Samples/pizz/c2_vl4_rr1.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/karoryfer.meatbass",
+     "commit": "ac9e859564bda286ab5ec672d00ff1aa2fef2895",
+     "path": "Samples/pizz/eb2_vl4_rr1.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/karoryfer.meatbass",
+     "commit": "ac9e859564bda286ab5ec672d00ff1aa2fef2895",
+     "path": "Samples/pizz/gb2_vl4_rr1.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/karoryfer.meatbass",
+     "commit": "ac9e859564bda286ab5ec672d00ff1aa2fef2895",
+     "path": "Samples/pizz/a2_vl4_rr1.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/karoryfer.meatbass",
+     "commit": "ac9e859564bda286ab5ec672d00ff1aa2fef2895",
+     "path": "Samples/pizz/c3_vl4_rr1.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/karoryfer.meatbass",
+     "commit": "ac9e859564bda286ab5ec672d00ff1aa2fef2895",
+     "path": "Samples/pizz/eb3_vl4_rr1.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/karoryfer.meatbass",
+     "commit": "ac9e859564bda286ab5ec672d00ff1aa2fef2895",
+     "path": "Samples/pizz/gb3_vl4_rr1.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/karoryfer.meatbass",
+     "commit": "ac9e859564bda286ab5ec672d00ff1aa2fef2895",
+     "path": "Samples/pizz/a3_vl4_rr1.wav",
+     "license": "CC0-1.0"
+    }
+   ]
+  },
+  {
+   "file": "ebass.bin",
+   "instrument": "ebass",
+   "license": "CC0-1.0",
+   "sources": [
+    {
+     "repo": "github.com/sfzinstruments/karoryfer.swagbass",
+     "commit": "9d10fcae71af1975988ddecd5af1c95d372c7355",
+     "path": "notes/a1_p_rr1.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/karoryfer.swagbass",
+     "commit": "9d10fcae71af1975988ddecd5af1c95d372c7355",
+     "path": "notes/c2_p_rr1.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/karoryfer.swagbass",
+     "commit": "9d10fcae71af1975988ddecd5af1c95d372c7355",
+     "path": "notes/eb2_p_rr1.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/karoryfer.swagbass",
+     "commit": "9d10fcae71af1975988ddecd5af1c95d372c7355",
+     "path": "notes/gb2_p_rr1.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/karoryfer.swagbass",
+     "commit": "9d10fcae71af1975988ddecd5af1c95d372c7355",
+     "path": "notes/a2_p_rr1.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/karoryfer.swagbass",
+     "commit": "9d10fcae71af1975988ddecd5af1c95d372c7355",
+     "path": "notes/c3_p_rr1.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/karoryfer.swagbass",
+     "commit": "9d10fcae71af1975988ddecd5af1c95d372c7355",
+     "path": "notes/eb3_p_rr1.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/karoryfer.swagbass",
+     "commit": "9d10fcae71af1975988ddecd5af1c95d372c7355",
+     "path": "notes/gb3_p_rr1.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/karoryfer.swagbass",
+     "commit": "9d10fcae71af1975988ddecd5af1c95d372c7355",
+     "path": "notes/a3_p_rr1.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/karoryfer.swagbass",
+     "commit": "9d10fcae71af1975988ddecd5af1c95d372c7355",
+     "path": "notes/c4_p_rr1.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/karoryfer.swagbass",
+     "commit": "9d10fcae71af1975988ddecd5af1c95d372c7355",
+     "path": "notes/a1_fff_rr1.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/karoryfer.swagbass",
+     "commit": "9d10fcae71af1975988ddecd5af1c95d372c7355",
+     "path": "notes/c2_fff_rr1.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/karoryfer.swagbass",
+     "commit": "9d10fcae71af1975988ddecd5af1c95d372c7355",
+     "path": "notes/eb2_fff_rr1.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/karoryfer.swagbass",
+     "commit": "9d10fcae71af1975988ddecd5af1c95d372c7355",
+     "path": "notes/gb2_fff_rr1.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/karoryfer.swagbass",
+     "commit": "9d10fcae71af1975988ddecd5af1c95d372c7355",
+     "path": "notes/a2_fff_rr1.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/karoryfer.swagbass",
+     "commit": "9d10fcae71af1975988ddecd5af1c95d372c7355",
+     "path": "notes/c3_fff_rr1.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/karoryfer.swagbass",
+     "commit": "9d10fcae71af1975988ddecd5af1c95d372c7355",
+     "path": "notes/eb3_fff_rr1.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/karoryfer.swagbass",
+     "commit": "9d10fcae71af1975988ddecd5af1c95d372c7355",
+     "path": "notes/gb3_fff_rr1.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/karoryfer.swagbass",
+     "commit": "9d10fcae71af1975988ddecd5af1c95d372c7355",
+     "path": "notes/a3_fff_rr1.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/karoryfer.swagbass",
+     "commit": "9d10fcae71af1975988ddecd5af1c95d372c7355",
+     "path": "notes/c4_fff_rr1.wav",
+     "license": "CC0-1.0"
+    }
+   ]
+  },
+  {
+   "file": "cleanguitar.bin",
+   "instrument": "cleanguitar",
+   "license": "CC0-1.0",
+   "sources": [
+    {
+     "repo": "github.com/sfzinstruments/karoryfer.shinyguitar",
+     "commit": "57243cca85277dbcc120ce17c6178032f93c80f3",
+     "path": "Samples/electric/e2_vl3_rr1_2.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/karoryfer.shinyguitar",
+     "commit": "57243cca85277dbcc120ce17c6178032f93c80f3",
+     "path": "Samples/electric/gb2_vl3_rr1_2.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/karoryfer.shinyguitar",
+     "commit": "57243cca85277dbcc120ce17c6178032f93c80f3",
+     "path": "Samples/electric/a2_vl3_rr1_2.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/karoryfer.shinyguitar",
+     "commit": "57243cca85277dbcc120ce17c6178032f93c80f3",
+     "path": "Samples/electric/c3_vl3_rr1_2.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/karoryfer.shinyguitar",
+     "commit": "57243cca85277dbcc120ce17c6178032f93c80f3",
+     "path": "Samples/electric/eb3_vl3_rr1_2.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/karoryfer.shinyguitar",
+     "commit": "57243cca85277dbcc120ce17c6178032f93c80f3",
+     "path": "Samples/electric/gb3_vl3_rr1_2.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/karoryfer.shinyguitar",
+     "commit": "57243cca85277dbcc120ce17c6178032f93c80f3",
+     "path": "Samples/electric/a3_vl3_rr1_2.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/karoryfer.shinyguitar",
+     "commit": "57243cca85277dbcc120ce17c6178032f93c80f3",
+     "path": "Samples/electric/c4_vl3_rr1_2.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/karoryfer.shinyguitar",
+     "commit": "57243cca85277dbcc120ce17c6178032f93c80f3",
+     "path": "Samples/electric/eb4_vl3_rr1_2.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/karoryfer.shinyguitar",
+     "commit": "57243cca85277dbcc120ce17c6178032f93c80f3",
+     "path": "Samples/electric/gb4_vl3_rr1_2.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/karoryfer.shinyguitar",
+     "commit": "57243cca85277dbcc120ce17c6178032f93c80f3",
+     "path": "Samples/electric/a4_vl3_rr1_2.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/karoryfer.shinyguitar",
+     "commit": "57243cca85277dbcc120ce17c6178032f93c80f3",
+     "path": "Samples/electric/c5_vl3_rr1_2.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/karoryfer.shinyguitar",
+     "commit": "57243cca85277dbcc120ce17c6178032f93c80f3",
+     "path": "Samples/electric/eb5_vl3_rr1_2.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/karoryfer.shinyguitar",
+     "commit": "57243cca85277dbcc120ce17c6178032f93c80f3",
+     "path": "Samples/electric/gb5_vl3_rr1_2.wav",
+     "license": "CC0-1.0"
+    }
+   ]
+  },
+  {
+   "file": "acoustic.bin",
+   "instrument": "acoustic",
+   "license": "CC0-1.0",
+   "sources": [
+    {
+     "repo": "github.com/sfzinstruments/karoryfer.shinyguitar",
+     "commit": "57243cca85277dbcc120ce17c6178032f93c80f3",
+     "path": "Samples/acoustic/e2_vl3_rr1_1.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/karoryfer.shinyguitar",
+     "commit": "57243cca85277dbcc120ce17c6178032f93c80f3",
+     "path": "Samples/acoustic/gb2_vl3_rr1_1.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/karoryfer.shinyguitar",
+     "commit": "57243cca85277dbcc120ce17c6178032f93c80f3",
+     "path": "Samples/acoustic/a2_vl3_rr1_1.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/karoryfer.shinyguitar",
+     "commit": "57243cca85277dbcc120ce17c6178032f93c80f3",
+     "path": "Samples/acoustic/c3_vl3_rr1_1.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/karoryfer.shinyguitar",
+     "commit": "57243cca85277dbcc120ce17c6178032f93c80f3",
+     "path": "Samples/acoustic/eb3_vl3_rr1_1.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/karoryfer.shinyguitar",
+     "commit": "57243cca85277dbcc120ce17c6178032f93c80f3",
+     "path": "Samples/acoustic/gb3_vl3_rr1_1.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/karoryfer.shinyguitar",
+     "commit": "57243cca85277dbcc120ce17c6178032f93c80f3",
+     "path": "Samples/acoustic/a3_vl3_rr1_1.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/karoryfer.shinyguitar",
+     "commit": "57243cca85277dbcc120ce17c6178032f93c80f3",
+     "path": "Samples/acoustic/c4_vl3_rr1_1.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/karoryfer.shinyguitar",
+     "commit": "57243cca85277dbcc120ce17c6178032f93c80f3",
+     "path": "Samples/acoustic/eb4_vl3_rr1_1.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/karoryfer.shinyguitar",
+     "commit": "57243cca85277dbcc120ce17c6178032f93c80f3",
+     "path": "Samples/acoustic/gb4_vl3_rr1_1.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/karoryfer.shinyguitar",
+     "commit": "57243cca85277dbcc120ce17c6178032f93c80f3",
+     "path": "Samples/acoustic/a4_vl3_rr1_1.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/karoryfer.shinyguitar",
+     "commit": "57243cca85277dbcc120ce17c6178032f93c80f3",
+     "path": "Samples/acoustic/c5_vl3_rr1_1.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/karoryfer.shinyguitar",
+     "commit": "57243cca85277dbcc120ce17c6178032f93c80f3",
+     "path": "Samples/acoustic/eb5_vl3_rr1_1.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/karoryfer.shinyguitar",
+     "commit": "57243cca85277dbcc120ce17c6178032f93c80f3",
+     "path": "Samples/acoustic/gb5_vl3_rr1_1.wav",
+     "license": "CC0-1.0"
+    }
+   ]
+  },
+  {
+   "file": "harp.bin",
+   "instrument": "harp",
+   "license": "CC0-1.0",
+   "sources": [
+    {
+     "repo": "github.com/sgossner/VCSL",
+     "commit": "2a79b53be5a3b8d273bdc9491a6dc3e129cf3dd1",
+     "path": "Chordophones/Composite Chordophones/Folk Harp/EWHarp_Normal_C1_v2_RR1.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VCSL",
+     "commit": "2a79b53be5a3b8d273bdc9491a6dc3e129cf3dd1",
+     "path": "Chordophones/Composite Chordophones/Folk Harp/EWHarp_Normal_E1_v2_RR1.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VCSL",
+     "commit": "2a79b53be5a3b8d273bdc9491a6dc3e129cf3dd1",
+     "path": "Chordophones/Composite Chordophones/Folk Harp/EWHarp_Normal_G#1_v2_RR1.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VCSL",
+     "commit": "2a79b53be5a3b8d273bdc9491a6dc3e129cf3dd1",
+     "path": "Chordophones/Composite Chordophones/Folk Harp/EWHarp_Normal_C2_v2_RR1.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VCSL",
+     "commit": "2a79b53be5a3b8d273bdc9491a6dc3e129cf3dd1",
+     "path": "Chordophones/Composite Chordophones/Folk Harp/EWHarp_Normal_E2_v2_RR1.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VCSL",
+     "commit": "2a79b53be5a3b8d273bdc9491a6dc3e129cf3dd1",
+     "path": "Chordophones/Composite Chordophones/Folk Harp/EWHarp_Normal_G#2_v2_RR1.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VCSL",
+     "commit": "2a79b53be5a3b8d273bdc9491a6dc3e129cf3dd1",
+     "path": "Chordophones/Composite Chordophones/Folk Harp/EWHarp_Normal_C3_v2_RR1.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VCSL",
+     "commit": "2a79b53be5a3b8d273bdc9491a6dc3e129cf3dd1",
+     "path": "Chordophones/Composite Chordophones/Folk Harp/EWHarp_Normal_E3_v2_RR1.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VCSL",
+     "commit": "2a79b53be5a3b8d273bdc9491a6dc3e129cf3dd1",
+     "path": "Chordophones/Composite Chordophones/Folk Harp/EWHarp_Normal_G#3_v2_RR1.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VCSL",
+     "commit": "2a79b53be5a3b8d273bdc9491a6dc3e129cf3dd1",
+     "path": "Chordophones/Composite Chordophones/Folk Harp/EWHarp_Normal_C4_v2_RR1.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VCSL",
+     "commit": "2a79b53be5a3b8d273bdc9491a6dc3e129cf3dd1",
+     "path": "Chordophones/Composite Chordophones/Folk Harp/EWHarp_Normal_E4_v2_RR1.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VCSL",
+     "commit": "2a79b53be5a3b8d273bdc9491a6dc3e129cf3dd1",
+     "path": "Chordophones/Composite Chordophones/Folk Harp/EWHarp_Normal_G#4_v2_RR1.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VCSL",
+     "commit": "2a79b53be5a3b8d273bdc9491a6dc3e129cf3dd1",
+     "path": "Chordophones/Composite Chordophones/Folk Harp/EWHarp_Normal_C5_v2_RR1.wav",
+     "license": "CC0-1.0"
+    }
+   ]
+  },
+  {
+   "file": "kalimba.bin",
+   "instrument": "kalimba",
+   "license": "CC0-1.0",
+   "sources": [
+    {
+     "repo": "github.com/sgossner/VCSL",
+     "commit": "2a79b53be5a3b8d273bdc9491a6dc3e129cf3dd1",
+     "path": "Idiophones/Plucked Idiophones/Kalimba, Kenya/Mbira6_Normal_MainSpirit_B2_k8_vl3_rr2.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VCSL",
+     "commit": "2a79b53be5a3b8d273bdc9491a6dc3e129cf3dd1",
+     "path": "Idiophones/Plucked Idiophones/Kalimba, Kenya/Mbira6_Normal_MainSpirit_C#3_k7_vl3_rr2.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VCSL",
+     "commit": "2a79b53be5a3b8d273bdc9491a6dc3e129cf3dd1",
+     "path": "Idiophones/Plucked Idiophones/Kalimba, Kenya/Mbira6_Normal_MainSpirit_D#3_k6_vl3_rr2.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VCSL",
+     "commit": "2a79b53be5a3b8d273bdc9491a6dc3e129cf3dd1",
+     "path": "Idiophones/Plucked Idiophones/Kalimba, Kenya/Mbira6_Normal_MainSpirit_F#3_k5_vl3_rr2.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VCSL",
+     "commit": "2a79b53be5a3b8d273bdc9491a6dc3e129cf3dd1",
+     "path": "Idiophones/Plucked Idiophones/Kalimba, Kenya/Mbira6_Normal_MainSpirit_G#3_k4_vl3_rr2.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VCSL",
+     "commit": "2a79b53be5a3b8d273bdc9491a6dc3e129cf3dd1",
+     "path": "Idiophones/Plucked Idiophones/Kalimba, Kenya/Mbira6_Normal_MainSpirit_B3_k3_vl3_rr2.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VCSL",
+     "commit": "2a79b53be5a3b8d273bdc9491a6dc3e129cf3dd1",
+     "path": "Idiophones/Plucked Idiophones/Kalimba, Kenya/Mbira6_Normal_MainSpirit_C#4_k2_vl3_rr2.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VCSL",
+     "commit": "2a79b53be5a3b8d273bdc9491a6dc3e129cf3dd1",
+     "path": "Idiophones/Plucked Idiophones/Kalimba, Kenya/Mbira6_Normal_MainSpirit_D#4_k13_vl3_rr2.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VCSL",
+     "commit": "2a79b53be5a3b8d273bdc9491a6dc3e129cf3dd1",
+     "path": "Idiophones/Plucked Idiophones/Kalimba, Kenya/Mbira6_Normal_MainSpirit_F#4_k14_vl3_rr2.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VCSL",
+     "commit": "2a79b53be5a3b8d273bdc9491a6dc3e129cf3dd1",
+     "path": "Idiophones/Plucked Idiophones/Kalimba, Kenya/Mbira6_Normal_MainSpirit_B4_k15_vl3_rr2.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VCSL",
+     "commit": "2a79b53be5a3b8d273bdc9491a6dc3e129cf3dd1",
+     "path": "Idiophones/Plucked Idiophones/Kalimba, Kenya/Mbira6_Normal_MainSpirit_A4_k1_vl3_rr2.wav",
+     "license": "CC0-1.0"
+    }
+   ]
+  },
+  {
+   "file": "vibraphone.bin",
+   "instrument": "vibraphone",
+   "license": "CC0-1.0",
+   "sources": [
+    {
+     "repo": "github.com/sgossner/VCSL",
+     "commit": "2a79b53be5a3b8d273bdc9491a6dc3e129cf3dd1",
+     "path": "Idiophones/Struck Idiophones/Vibraphone/Soft Mallets/Vibes_soft_F2_v2_rr1_Main.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VCSL",
+     "commit": "2a79b53be5a3b8d273bdc9491a6dc3e129cf3dd1",
+     "path": "Idiophones/Struck Idiophones/Vibraphone/Soft Mallets/Vibes_soft_A2_v2_rr1_Main.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VCSL",
+     "commit": "2a79b53be5a3b8d273bdc9491a6dc3e129cf3dd1",
+     "path": "Idiophones/Struck Idiophones/Vibraphone/Soft Mallets/Vibes_soft_E3_v2_rr1_Main.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VCSL",
+     "commit": "2a79b53be5a3b8d273bdc9491a6dc3e129cf3dd1",
+     "path": "Idiophones/Struck Idiophones/Vibraphone/Soft Mallets/Vibes_soft_G3_v2_rr1_Main.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VCSL",
+     "commit": "2a79b53be5a3b8d273bdc9491a6dc3e129cf3dd1",
+     "path": "Idiophones/Struck Idiophones/Vibraphone/Soft Mallets/Vibes_soft_B3_v2_rr1_Main.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VCSL",
+     "commit": "2a79b53be5a3b8d273bdc9491a6dc3e129cf3dd1",
+     "path": "Idiophones/Struck Idiophones/Vibraphone/Soft Mallets/Vibes_soft_D4_v2_rr1_Main.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VCSL",
+     "commit": "2a79b53be5a3b8d273bdc9491a6dc3e129cf3dd1",
+     "path": "Idiophones/Struck Idiophones/Vibraphone/Soft Mallets/Vibes_soft_F4_v2_rr1_Main.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VCSL",
+     "commit": "2a79b53be5a3b8d273bdc9491a6dc3e129cf3dd1",
+     "path": "Idiophones/Struck Idiophones/Vibraphone/Soft Mallets/Vibes_soft_A4_v2_rr1_Main.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VCSL",
+     "commit": "2a79b53be5a3b8d273bdc9491a6dc3e129cf3dd1",
+     "path": "Idiophones/Struck Idiophones/Vibraphone/Soft Mallets/Vibes_soft_C5_v2_rr1_Main.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VCSL",
+     "commit": "2a79b53be5a3b8d273bdc9491a6dc3e129cf3dd1",
+     "path": "Idiophones/Struck Idiophones/Vibraphone/Soft Mallets/Vibes_soft_E5_v2_rr1_Main.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VCSL",
+     "commit": "2a79b53be5a3b8d273bdc9491a6dc3e129cf3dd1",
+     "path": "Idiophones/Struck Idiophones/Vibraphone/Hard Mallets/Vibes_hard_F2_v3_rr1_Main.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VCSL",
+     "commit": "2a79b53be5a3b8d273bdc9491a6dc3e129cf3dd1",
+     "path": "Idiophones/Struck Idiophones/Vibraphone/Hard Mallets/Vibes_hard_A2_v3_rr1_Main.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VCSL",
+     "commit": "2a79b53be5a3b8d273bdc9491a6dc3e129cf3dd1",
+     "path": "Idiophones/Struck Idiophones/Vibraphone/Hard Mallets/Vibes_hard_C3_v3_rr1_Main.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VCSL",
+     "commit": "2a79b53be5a3b8d273bdc9491a6dc3e129cf3dd1",
+     "path": "Idiophones/Struck Idiophones/Vibraphone/Hard Mallets/Vibes_hard_E3_v3_rr1_Main.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VCSL",
+     "commit": "2a79b53be5a3b8d273bdc9491a6dc3e129cf3dd1",
+     "path": "Idiophones/Struck Idiophones/Vibraphone/Hard Mallets/Vibes_hard_G3_v3_rr1_Main.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VCSL",
+     "commit": "2a79b53be5a3b8d273bdc9491a6dc3e129cf3dd1",
+     "path": "Idiophones/Struck Idiophones/Vibraphone/Hard Mallets/Vibes_hard_B3_v3_rr1_Main.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VCSL",
+     "commit": "2a79b53be5a3b8d273bdc9491a6dc3e129cf3dd1",
+     "path": "Idiophones/Struck Idiophones/Vibraphone/Hard Mallets/Vibes_hard_D4_v3_rr1_Main.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VCSL",
+     "commit": "2a79b53be5a3b8d273bdc9491a6dc3e129cf3dd1",
+     "path": "Idiophones/Struck Idiophones/Vibraphone/Hard Mallets/Vibes_hard_F4_v3_rr1_Main.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VCSL",
+     "commit": "2a79b53be5a3b8d273bdc9491a6dc3e129cf3dd1",
+     "path": "Idiophones/Struck Idiophones/Vibraphone/Hard Mallets/Vibes_hard_A4_v3_rr1_Main.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VCSL",
+     "commit": "2a79b53be5a3b8d273bdc9491a6dc3e129cf3dd1",
+     "path": "Idiophones/Struck Idiophones/Vibraphone/Hard Mallets/Vibes_hard_C5_v3_rr1_Main.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VCSL",
+     "commit": "2a79b53be5a3b8d273bdc9491a6dc3e129cf3dd1",
+     "path": "Idiophones/Struck Idiophones/Vibraphone/Hard Mallets/Vibes_hard_E5_v3_rr1_Main.wav",
+     "license": "CC0-1.0"
+    }
+   ]
+  },
+  {
+   "file": "marimba.bin",
+   "instrument": "marimba",
+   "license": "CC0-1.0",
+   "sources": [
+    {
+     "repo": "github.com/sgossner/VCSL",
+     "commit": "2a79b53be5a3b8d273bdc9491a6dc3e129cf3dd1",
+     "path": "Idiophones/Struck Idiophones/Marimba/Marimba_hit_Outrigger_F1_soft_01.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VCSL",
+     "commit": "2a79b53be5a3b8d273bdc9491a6dc3e129cf3dd1",
+     "path": "Idiophones/Struck Idiophones/Marimba/Marimba_hit_Outrigger_C2_soft_01.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VCSL",
+     "commit": "2a79b53be5a3b8d273bdc9491a6dc3e129cf3dd1",
+     "path": "Idiophones/Struck Idiophones/Marimba/Marimba_hit_Outrigger_G2_soft_01.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VCSL",
+     "commit": "2a79b53be5a3b8d273bdc9491a6dc3e129cf3dd1",
+     "path": "Idiophones/Struck Idiophones/Marimba/Marimba_hit_Outrigger_B2_soft_01.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VCSL",
+     "commit": "2a79b53be5a3b8d273bdc9491a6dc3e129cf3dd1",
+     "path": "Idiophones/Struck Idiophones/Marimba/Marimba_hit_Outrigger_F3_soft_01.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VCSL",
+     "commit": "2a79b53be5a3b8d273bdc9491a6dc3e129cf3dd1",
+     "path": "Idiophones/Struck Idiophones/Marimba/Marimba_hit_Outrigger_C4_soft_01.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VCSL",
+     "commit": "2a79b53be5a3b8d273bdc9491a6dc3e129cf3dd1",
+     "path": "Idiophones/Struck Idiophones/Marimba/Marimba_hit_Outrigger_G4_soft_01.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VCSL",
+     "commit": "2a79b53be5a3b8d273bdc9491a6dc3e129cf3dd1",
+     "path": "Idiophones/Struck Idiophones/Marimba/Marimba_hit_Outrigger_B4_soft_01.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VCSL",
+     "commit": "2a79b53be5a3b8d273bdc9491a6dc3e129cf3dd1",
+     "path": "Idiophones/Struck Idiophones/Marimba/Marimba_hit_Outrigger_F5_soft_01.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VCSL",
+     "commit": "2a79b53be5a3b8d273bdc9491a6dc3e129cf3dd1",
+     "path": "Idiophones/Struck Idiophones/Marimba/Marimba_hit_Outrigger_C6_soft_01.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VCSL",
+     "commit": "2a79b53be5a3b8d273bdc9491a6dc3e129cf3dd1",
+     "path": "Idiophones/Struck Idiophones/Marimba/Marimba_hit_Outrigger_F1_loud_01.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VCSL",
+     "commit": "2a79b53be5a3b8d273bdc9491a6dc3e129cf3dd1",
+     "path": "Idiophones/Struck Idiophones/Marimba/Marimba_hit_Outrigger_C2_loud_01.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VCSL",
+     "commit": "2a79b53be5a3b8d273bdc9491a6dc3e129cf3dd1",
+     "path": "Idiophones/Struck Idiophones/Marimba/Marimba_hit_Outrigger_G2_loud_01.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VCSL",
+     "commit": "2a79b53be5a3b8d273bdc9491a6dc3e129cf3dd1",
+     "path": "Idiophones/Struck Idiophones/Marimba/Marimba_hit_Outrigger_B2_loud_01.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VCSL",
+     "commit": "2a79b53be5a3b8d273bdc9491a6dc3e129cf3dd1",
+     "path": "Idiophones/Struck Idiophones/Marimba/Marimba_hit_Outrigger_F3_loud_01.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VCSL",
+     "commit": "2a79b53be5a3b8d273bdc9491a6dc3e129cf3dd1",
+     "path": "Idiophones/Struck Idiophones/Marimba/Marimba_hit_Outrigger_C4_loud_01.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VCSL",
+     "commit": "2a79b53be5a3b8d273bdc9491a6dc3e129cf3dd1",
+     "path": "Idiophones/Struck Idiophones/Marimba/Marimba_hit_Outrigger_G4_loud_01.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VCSL",
+     "commit": "2a79b53be5a3b8d273bdc9491a6dc3e129cf3dd1",
+     "path": "Idiophones/Struck Idiophones/Marimba/Marimba_hit_Outrigger_B4_loud_01.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VCSL",
+     "commit": "2a79b53be5a3b8d273bdc9491a6dc3e129cf3dd1",
+     "path": "Idiophones/Struck Idiophones/Marimba/Marimba_hit_Outrigger_F5_loud_01.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VCSL",
+     "commit": "2a79b53be5a3b8d273bdc9491a6dc3e129cf3dd1",
+     "path": "Idiophones/Struck Idiophones/Marimba/Marimba_hit_Outrigger_C6_loud_01.wav",
+     "license": "CC0-1.0"
+    }
+   ]
+  },
+  {
+   "file": "glock.bin",
+   "instrument": "glock",
+   "license": "CC0-1.0",
+   "sources": [
+    {
+     "repo": "github.com/sgossner/VCSL",
+     "commit": "2a79b53be5a3b8d273bdc9491a6dc3e129cf3dd1",
+     "path": "Idiophones/Struck Idiophones/Glockenspiel/glock_medium_G4_01.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VCSL",
+     "commit": "2a79b53be5a3b8d273bdc9491a6dc3e129cf3dd1",
+     "path": "Idiophones/Struck Idiophones/Glockenspiel/glock_medium_C5_01.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VCSL",
+     "commit": "2a79b53be5a3b8d273bdc9491a6dc3e129cf3dd1",
+     "path": "Idiophones/Struck Idiophones/Glockenspiel/glock_medium_G5_01.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VCSL",
+     "commit": "2a79b53be5a3b8d273bdc9491a6dc3e129cf3dd1",
+     "path": "Idiophones/Struck Idiophones/Glockenspiel/glock_medium_C6_01.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VCSL",
+     "commit": "2a79b53be5a3b8d273bdc9491a6dc3e129cf3dd1",
+     "path": "Idiophones/Struck Idiophones/Glockenspiel/glock_medium_G6_01.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VCSL",
+     "commit": "2a79b53be5a3b8d273bdc9491a6dc3e129cf3dd1",
+     "path": "Idiophones/Struck Idiophones/Glockenspiel/glock_medium_C7_01.wav",
+     "license": "CC0-1.0"
+    }
+   ]
+  },
+  {
+   "file": "stringsection.bin",
+   "instrument": "stringsection",
+   "license": "CC0-1.0",
+   "sources": [
+    {
+     "repo": "github.com/sgossner/VSCO-2-CE",
+     "commit": "440300901dfe9275fd84e0b7763af1f8443ae62e",
+     "path": "Strings/Cello Section/susvib/susvib_C1_v3_1.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VSCO-2-CE",
+     "commit": "440300901dfe9275fd84e0b7763af1f8443ae62e",
+     "path": "Strings/Cello Section/susvib/susvib_E1_v3_1.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VSCO-2-CE",
+     "commit": "440300901dfe9275fd84e0b7763af1f8443ae62e",
+     "path": "Strings/Cello Section/susvib/susvib_G1_v3_1.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VSCO-2-CE",
+     "commit": "440300901dfe9275fd84e0b7763af1f8443ae62e",
+     "path": "Strings/Cello Section/susvib/susvib_A2_v3_1.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VSCO-2-CE",
+     "commit": "440300901dfe9275fd84e0b7763af1f8443ae62e",
+     "path": "Strings/Cello Section/susvib/susvib_C3_v3_1.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VSCO-2-CE",
+     "commit": "440300901dfe9275fd84e0b7763af1f8443ae62e",
+     "path": "Strings/Cello Section/susvib/susvib_E3_v3_1.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VSCO-2-CE",
+     "commit": "440300901dfe9275fd84e0b7763af1f8443ae62e",
+     "path": "Strings/Violin Section/susVib/VlnEns_susVib_F#3_v2.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VSCO-2-CE",
+     "commit": "440300901dfe9275fd84e0b7763af1f8443ae62e",
+     "path": "Strings/Violin Section/susVib/VlnEns_susVib_A3_v2.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VSCO-2-CE",
+     "commit": "440300901dfe9275fd84e0b7763af1f8443ae62e",
+     "path": "Strings/Violin Section/susVib/VlnEns_susVib_C4_v2.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VSCO-2-CE",
+     "commit": "440300901dfe9275fd84e0b7763af1f8443ae62e",
+     "path": "Strings/Violin Section/susVib/VlnEns_susVib_E4_v2.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VSCO-2-CE",
+     "commit": "440300901dfe9275fd84e0b7763af1f8443ae62e",
+     "path": "Strings/Violin Section/susVib/VlnEns_susVib_G4_v2.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VSCO-2-CE",
+     "commit": "440300901dfe9275fd84e0b7763af1f8443ae62e",
+     "path": "Strings/Violin Section/susVib/VlnEns_susVib_B4_v2.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VSCO-2-CE",
+     "commit": "440300901dfe9275fd84e0b7763af1f8443ae62e",
+     "path": "Strings/Violin Section/susVib/VlnEns_susVib_D5_v2.wav",
+     "license": "CC0-1.0"
+    }
+   ]
+  },
+  {
+   "file": "pizzstrings.bin",
+   "instrument": "pizzstrings",
+   "license": "CC0-1.0",
+   "sources": [
+    {
+     "repo": "github.com/sgossner/VSCO-2-CE",
+     "commit": "440300901dfe9275fd84e0b7763af1f8443ae62e",
+     "path": "Strings/Cello Section/pizzT/pizzT_C1_v2_RR1.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VSCO-2-CE",
+     "commit": "440300901dfe9275fd84e0b7763af1f8443ae62e",
+     "path": "Strings/Cello Section/pizzT/pizzT_E1_v2_RR1.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VSCO-2-CE",
+     "commit": "440300901dfe9275fd84e0b7763af1f8443ae62e",
+     "path": "Strings/Cello Section/pizzT/pizzT_G1_v2_RR1.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VSCO-2-CE",
+     "commit": "440300901dfe9275fd84e0b7763af1f8443ae62e",
+     "path": "Strings/Cello Section/pizzT/pizzT_B1_v2_RR1.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VSCO-2-CE",
+     "commit": "440300901dfe9275fd84e0b7763af1f8443ae62e",
+     "path": "Strings/Cello Section/pizzT/pizzT_D2_v2_RR1.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VSCO-2-CE",
+     "commit": "440300901dfe9275fd84e0b7763af1f8443ae62e",
+     "path": "Strings/Cello Section/pizzT/pizzT_F2_v2_RR1.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VSCO-2-CE",
+     "commit": "440300901dfe9275fd84e0b7763af1f8443ae62e",
+     "path": "Strings/Cello Section/pizzT/pizzT_A2_v2_RR1.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VSCO-2-CE",
+     "commit": "440300901dfe9275fd84e0b7763af1f8443ae62e",
+     "path": "Strings/Cello Section/pizzT/pizzT_C3_v2_RR1.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VSCO-2-CE",
+     "commit": "440300901dfe9275fd84e0b7763af1f8443ae62e",
+     "path": "Strings/Cello Section/pizzT/pizzT_E3_v2_RR1.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VSCO-2-CE",
+     "commit": "440300901dfe9275fd84e0b7763af1f8443ae62e",
+     "path": "Strings/Violin Section/Pizz/VlnEns_Pizz_F#3_v2_rr1.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VSCO-2-CE",
+     "commit": "440300901dfe9275fd84e0b7763af1f8443ae62e",
+     "path": "Strings/Violin Section/Pizz/VlnEns_Pizz_A3_v2_rr1.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VSCO-2-CE",
+     "commit": "440300901dfe9275fd84e0b7763af1f8443ae62e",
+     "path": "Strings/Violin Section/Pizz/VlnEns_Pizz_C4_v2_rr1.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VSCO-2-CE",
+     "commit": "440300901dfe9275fd84e0b7763af1f8443ae62e",
+     "path": "Strings/Violin Section/Pizz/VlnEns_Pizz_E4_v2_rr1.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VSCO-2-CE",
+     "commit": "440300901dfe9275fd84e0b7763af1f8443ae62e",
+     "path": "Strings/Violin Section/Pizz/VlnEns_Pizz_G4_v2_rr1.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VSCO-2-CE",
+     "commit": "440300901dfe9275fd84e0b7763af1f8443ae62e",
+     "path": "Strings/Violin Section/Pizz/VlnEns_Pizz_B4_v2_rr1.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VSCO-2-CE",
+     "commit": "440300901dfe9275fd84e0b7763af1f8443ae62e",
+     "path": "Strings/Violin Section/Pizz/VlnEns_Pizz_D5_v2_rr1.wav",
+     "license": "CC0-1.0"
+    }
+   ]
+  },
+  {
+   "file": "cello.bin",
+   "instrument": "cello",
+   "license": "CC0-1.0",
+   "sources": [
+    {
+     "repo": "github.com/sfzinstruments/karoryfer-bigcat.cello",
+     "commit": "6fd75fbfc1dbb3109bf26220ba1adea46188a18b",
+     "path": "Samples/sus/C1_mf_d.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/karoryfer-bigcat.cello",
+     "commit": "6fd75fbfc1dbb3109bf26220ba1adea46188a18b",
+     "path": "Samples/sus/Eb1_mf_d.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/karoryfer-bigcat.cello",
+     "commit": "6fd75fbfc1dbb3109bf26220ba1adea46188a18b",
+     "path": "Samples/sus/Gb1_mf_d.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/karoryfer-bigcat.cello",
+     "commit": "6fd75fbfc1dbb3109bf26220ba1adea46188a18b",
+     "path": "Samples/sus/A1_mf_d.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/karoryfer-bigcat.cello",
+     "commit": "6fd75fbfc1dbb3109bf26220ba1adea46188a18b",
+     "path": "Samples/sus/C2_mf_d.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/karoryfer-bigcat.cello",
+     "commit": "6fd75fbfc1dbb3109bf26220ba1adea46188a18b",
+     "path": "Samples/sus/Eb2_mf_d.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/karoryfer-bigcat.cello",
+     "commit": "6fd75fbfc1dbb3109bf26220ba1adea46188a18b",
+     "path": "Samples/sus/Gb2_mf_d.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/karoryfer-bigcat.cello",
+     "commit": "6fd75fbfc1dbb3109bf26220ba1adea46188a18b",
+     "path": "Samples/sus/A2_mf_d.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/karoryfer-bigcat.cello",
+     "commit": "6fd75fbfc1dbb3109bf26220ba1adea46188a18b",
+     "path": "Samples/sus/C3_mf_d.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/karoryfer-bigcat.cello",
+     "commit": "6fd75fbfc1dbb3109bf26220ba1adea46188a18b",
+     "path": "Samples/sus/Eb3_mf_d.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/karoryfer-bigcat.cello",
+     "commit": "6fd75fbfc1dbb3109bf26220ba1adea46188a18b",
+     "path": "Samples/sus/Gb3_mf_d.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/karoryfer-bigcat.cello",
+     "commit": "6fd75fbfc1dbb3109bf26220ba1adea46188a18b",
+     "path": "Samples/sus/A3_mf_d.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/karoryfer-bigcat.cello",
+     "commit": "6fd75fbfc1dbb3109bf26220ba1adea46188a18b",
+     "path": "Samples/sus/C4_mf_d.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/karoryfer-bigcat.cello",
+     "commit": "6fd75fbfc1dbb3109bf26220ba1adea46188a18b",
+     "path": "Samples/sus/Eb4_mf_d.wav",
+     "license": "CC0-1.0"
+    }
+   ]
+  },
+  {
+   "file": "cellopizz.bin",
+   "instrument": "cellopizz",
+   "license": "CC0-1.0",
+   "sources": [
+    {
+     "repo": "github.com/sfzinstruments/karoryfer-bigcat.cello",
+     "commit": "6fd75fbfc1dbb3109bf26220ba1adea46188a18b",
+     "path": "Samples/pizzcato/C1_1.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/karoryfer-bigcat.cello",
+     "commit": "6fd75fbfc1dbb3109bf26220ba1adea46188a18b",
+     "path": "Samples/pizzcato/Eb1_1.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/karoryfer-bigcat.cello",
+     "commit": "6fd75fbfc1dbb3109bf26220ba1adea46188a18b",
+     "path": "Samples/pizzcato/Gb1_1.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/karoryfer-bigcat.cello",
+     "commit": "6fd75fbfc1dbb3109bf26220ba1adea46188a18b",
+     "path": "Samples/pizzcato/A1_1.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/karoryfer-bigcat.cello",
+     "commit": "6fd75fbfc1dbb3109bf26220ba1adea46188a18b",
+     "path": "Samples/pizzcato/C2_1.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/karoryfer-bigcat.cello",
+     "commit": "6fd75fbfc1dbb3109bf26220ba1adea46188a18b",
+     "path": "Samples/pizzcato/Eb2_1.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/karoryfer-bigcat.cello",
+     "commit": "6fd75fbfc1dbb3109bf26220ba1adea46188a18b",
+     "path": "Samples/pizzcato/Gb2_1.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/karoryfer-bigcat.cello",
+     "commit": "6fd75fbfc1dbb3109bf26220ba1adea46188a18b",
+     "path": "Samples/pizzcato/A2_1.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/karoryfer-bigcat.cello",
+     "commit": "6fd75fbfc1dbb3109bf26220ba1adea46188a18b",
+     "path": "Samples/pizzcato/C3_1.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/karoryfer-bigcat.cello",
+     "commit": "6fd75fbfc1dbb3109bf26220ba1adea46188a18b",
+     "path": "Samples/pizzcato/Eb3_1.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/karoryfer-bigcat.cello",
+     "commit": "6fd75fbfc1dbb3109bf26220ba1adea46188a18b",
+     "path": "Samples/pizzcato/Gb3_1.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/karoryfer-bigcat.cello",
+     "commit": "6fd75fbfc1dbb3109bf26220ba1adea46188a18b",
+     "path": "Samples/pizzcato/A3_1.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/karoryfer-bigcat.cello",
+     "commit": "6fd75fbfc1dbb3109bf26220ba1adea46188a18b",
+     "path": "Samples/pizzcato/C4_1.wav",
+     "license": "CC0-1.0"
+    }
+   ]
+  },
+  {
+   "file": "flute.bin",
+   "instrument": "flute",
+   "license": "CC0-1.0",
+   "sources": [
+    {
+     "repo": "github.com/sgossner/VSCO-2-CE",
+     "commit": "440300901dfe9275fd84e0b7763af1f8443ae62e",
+     "path": "Woodwinds/Flute/susNV/LDFlute_susNV_C3_v1_1.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VSCO-2-CE",
+     "commit": "440300901dfe9275fd84e0b7763af1f8443ae62e",
+     "path": "Woodwinds/Flute/susNV/LDFlute_susNV_E3_v1_1.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VSCO-2-CE",
+     "commit": "440300901dfe9275fd84e0b7763af1f8443ae62e",
+     "path": "Woodwinds/Flute/susNV/LDFlute_susNV_A3_v1_1.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VSCO-2-CE",
+     "commit": "440300901dfe9275fd84e0b7763af1f8443ae62e",
+     "path": "Woodwinds/Flute/susNV/LDFlute_susNV_C4_v1_1.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VSCO-2-CE",
+     "commit": "440300901dfe9275fd84e0b7763af1f8443ae62e",
+     "path": "Woodwinds/Flute/susNV/LDFlute_susNV_E4_v1_1.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VSCO-2-CE",
+     "commit": "440300901dfe9275fd84e0b7763af1f8443ae62e",
+     "path": "Woodwinds/Flute/susNV/LDFlute_susNV_A4_v1_1.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VSCO-2-CE",
+     "commit": "440300901dfe9275fd84e0b7763af1f8443ae62e",
+     "path": "Woodwinds/Flute/susNV/LDFlute_susNV_C5_v1_1.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VSCO-2-CE",
+     "commit": "440300901dfe9275fd84e0b7763af1f8443ae62e",
+     "path": "Woodwinds/Flute/susNV/LDFlute_susNV_E5_v1_1.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VSCO-2-CE",
+     "commit": "440300901dfe9275fd84e0b7763af1f8443ae62e",
+     "path": "Woodwinds/Flute/susNV/LDFlute_susNV_A5_v1_1.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VSCO-2-CE",
+     "commit": "440300901dfe9275fd84e0b7763af1f8443ae62e",
+     "path": "Woodwinds/Flute/susNV/LDFlute_susNV_C6_v1_1.wav",
+     "license": "CC0-1.0"
+    }
+   ]
+  },
+  {
+   "file": "altosax.bin",
+   "instrument": "altosax",
+   "license": "CC0-1.0",
+   "sources": [
+    {
+     "repo": "github.com/sfzinstruments/karoryfer.weresax",
+     "commit": "a4d756b21d2a573aca0d840cce7e71ba5effd4c6",
+     "path": "Samples/alto/db2_f_rr1_cnd.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/karoryfer.weresax",
+     "commit": "a4d756b21d2a573aca0d840cce7e71ba5effd4c6",
+     "path": "Samples/alto/e2_f_rr1_cnd.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/karoryfer.weresax",
+     "commit": "a4d756b21d2a573aca0d840cce7e71ba5effd4c6",
+     "path": "Samples/alto/g2_f_rr1_cnd.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/karoryfer.weresax",
+     "commit": "a4d756b21d2a573aca0d840cce7e71ba5effd4c6",
+     "path": "Samples/alto/bb2_f_rr1_cnd.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/karoryfer.weresax",
+     "commit": "a4d756b21d2a573aca0d840cce7e71ba5effd4c6",
+     "path": "Samples/alto/db3_f_rr1_cnd.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/karoryfer.weresax",
+     "commit": "a4d756b21d2a573aca0d840cce7e71ba5effd4c6",
+     "path": "Samples/alto/e3_f_rr1_cnd.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/karoryfer.weresax",
+     "commit": "a4d756b21d2a573aca0d840cce7e71ba5effd4c6",
+     "path": "Samples/alto/g3_f_rr1_cnd.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/karoryfer.weresax",
+     "commit": "a4d756b21d2a573aca0d840cce7e71ba5effd4c6",
+     "path": "Samples/alto/bb3_f_rr1_cnd.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/karoryfer.weresax",
+     "commit": "a4d756b21d2a573aca0d840cce7e71ba5effd4c6",
+     "path": "Samples/alto/db4_f_rr1_cnd.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/karoryfer.weresax",
+     "commit": "a4d756b21d2a573aca0d840cce7e71ba5effd4c6",
+     "path": "Samples/alto/e4_f_rr1_cnd.wav",
+     "license": "CC0-1.0"
+    }
+   ]
+  },
+  {
+   "file": "tenorsax.bin",
+   "instrument": "tenorsax",
+   "license": "CC0-1.0",
+   "sources": [
+    {
+     "repo": "github.com/sgossner/VCSL",
+     "commit": "2a79b53be5a3b8d273bdc9491a6dc3e129cf3dd1",
+     "path": "Aerophones/Reed Aerophones/Tenor Saxophone/Non-Vibrato/BrettTenor_NV_Main_G#1_vl2_rr1.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VCSL",
+     "commit": "2a79b53be5a3b8d273bdc9491a6dc3e129cf3dd1",
+     "path": "Aerophones/Reed Aerophones/Tenor Saxophone/Non-Vibrato/BrettTenor_NV_Main_C2_vl2_rr1.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VCSL",
+     "commit": "2a79b53be5a3b8d273bdc9491a6dc3e129cf3dd1",
+     "path": "Aerophones/Reed Aerophones/Tenor Saxophone/Non-Vibrato/BrettTenor_NV_Main_E2_vl2_rr1.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VCSL",
+     "commit": "2a79b53be5a3b8d273bdc9491a6dc3e129cf3dd1",
+     "path": "Aerophones/Reed Aerophones/Tenor Saxophone/Non-Vibrato/BrettTenor_NV_Main_G#2_vl2_rr1.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VCSL",
+     "commit": "2a79b53be5a3b8d273bdc9491a6dc3e129cf3dd1",
+     "path": "Aerophones/Reed Aerophones/Tenor Saxophone/Non-Vibrato/BrettTenor_NV_Main_C3_vl2_rr1.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VCSL",
+     "commit": "2a79b53be5a3b8d273bdc9491a6dc3e129cf3dd1",
+     "path": "Aerophones/Reed Aerophones/Tenor Saxophone/Non-Vibrato/BrettTenor_NV_Main_E3_vl2_rr1.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VCSL",
+     "commit": "2a79b53be5a3b8d273bdc9491a6dc3e129cf3dd1",
+     "path": "Aerophones/Reed Aerophones/Tenor Saxophone/Non-Vibrato/BrettTenor_NV_Main_G#3_vl2_rr1.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VCSL",
+     "commit": "2a79b53be5a3b8d273bdc9491a6dc3e129cf3dd1",
+     "path": "Aerophones/Reed Aerophones/Tenor Saxophone/Non-Vibrato/BrettTenor_NV_Main_C4_vl2_rr1.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VCSL",
+     "commit": "2a79b53be5a3b8d273bdc9491a6dc3e129cf3dd1",
+     "path": "Aerophones/Reed Aerophones/Tenor Saxophone/Non-Vibrato/BrettTenor_NV_Main_E4_vl2_rr1.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VCSL",
+     "commit": "2a79b53be5a3b8d273bdc9491a6dc3e129cf3dd1",
+     "path": "Aerophones/Reed Aerophones/Tenor Saxophone/Non-Vibrato/BrettTenor_NV_Main_G#4_vl2_rr1.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VCSL",
+     "commit": "2a79b53be5a3b8d273bdc9491a6dc3e129cf3dd1",
+     "path": "Aerophones/Reed Aerophones/Tenor Saxophone/Non-Vibrato/BrettTenor_NV_Main_C5_vl2_rr1.wav",
+     "license": "CC0-1.0"
+    }
+   ]
+  },
+  {
+   "file": "trumpet.bin",
+   "instrument": "trumpet",
+   "license": "CC0-1.0",
+   "sources": [
+    {
+     "repo": "github.com/sgossner/VSCO-2-CE",
+     "commit": "440300901dfe9275fd84e0b7763af1f8443ae62e",
+     "path": "Brass/Trumpet/sus/Sum_SHTrumpet_sus_F2_v3_rr1.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VSCO-2-CE",
+     "commit": "440300901dfe9275fd84e0b7763af1f8443ae62e",
+     "path": "Brass/Trumpet/sus/Sum_SHTrumpet_sus_A2_v3_rr1.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VSCO-2-CE",
+     "commit": "440300901dfe9275fd84e0b7763af1f8443ae62e",
+     "path": "Brass/Trumpet/sus/Sum_SHTrumpet_sus_C3_v3_rr1.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VSCO-2-CE",
+     "commit": "440300901dfe9275fd84e0b7763af1f8443ae62e",
+     "path": "Brass/Trumpet/sus/Sum_SHTrumpet_sus_D#3_v3_rr1.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VSCO-2-CE",
+     "commit": "440300901dfe9275fd84e0b7763af1f8443ae62e",
+     "path": "Brass/Trumpet/sus/Sum_SHTrumpet_sus_G3_v3_rr1.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VSCO-2-CE",
+     "commit": "440300901dfe9275fd84e0b7763af1f8443ae62e",
+     "path": "Brass/Trumpet/sus/Sum_SHTrumpet_sus_A#3_v3_rr1.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VSCO-2-CE",
+     "commit": "440300901dfe9275fd84e0b7763af1f8443ae62e",
+     "path": "Brass/Trumpet/sus/Sum_SHTrumpet_sus_D4_v3_rr1.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VSCO-2-CE",
+     "commit": "440300901dfe9275fd84e0b7763af1f8443ae62e",
+     "path": "Brass/Trumpet/sus/Sum_SHTrumpet_sus_F4_v3_rr1.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VSCO-2-CE",
+     "commit": "440300901dfe9275fd84e0b7763af1f8443ae62e",
+     "path": "Brass/Trumpet/sus/Sum_SHTrumpet_sus_A4_v3_rr1.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VSCO-2-CE",
+     "commit": "440300901dfe9275fd84e0b7763af1f8443ae62e",
+     "path": "Brass/Trumpet/sus/Sum_SHTrumpet_sus_C5_v3_rr1.wav",
+     "license": "CC0-1.0"
+    }
+   ]
+  },
+  {
+   "file": "trombone.bin",
+   "instrument": "trombone",
+   "license": "CC0-1.0",
+   "sources": [
+    {
+     "repo": "github.com/sgossner/VSCO-2-CE",
+     "commit": "440300901dfe9275fd84e0b7763af1f8443ae62e",
+     "path": "Brass/Tenor Trombone/sus/tenortbn_sus_A#0_v2_1.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VSCO-2-CE",
+     "commit": "440300901dfe9275fd84e0b7763af1f8443ae62e",
+     "path": "Brass/Tenor Trombone/sus/tenortbn_sus_C#1_v2_1.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VSCO-2-CE",
+     "commit": "440300901dfe9275fd84e0b7763af1f8443ae62e",
+     "path": "Brass/Tenor Trombone/sus/tenortbn_sus_D#1_v2_1.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VSCO-2-CE",
+     "commit": "440300901dfe9275fd84e0b7763af1f8443ae62e",
+     "path": "Brass/Tenor Trombone/sus/tenortbn_sus_F1_v2_1.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VSCO-2-CE",
+     "commit": "440300901dfe9275fd84e0b7763af1f8443ae62e",
+     "path": "Brass/Tenor Trombone/sus/tenortbn_sus_A#1_v2_1.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VSCO-2-CE",
+     "commit": "440300901dfe9275fd84e0b7763af1f8443ae62e",
+     "path": "Brass/Tenor Trombone/sus/tenortbn_sus_D2_v2_1.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VSCO-2-CE",
+     "commit": "440300901dfe9275fd84e0b7763af1f8443ae62e",
+     "path": "Brass/Tenor Trombone/sus/tenortbn_sus_F2_v2_1.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VSCO-2-CE",
+     "commit": "440300901dfe9275fd84e0b7763af1f8443ae62e",
+     "path": "Brass/Tenor Trombone/sus/tenortbn_sus_C3_v2_1.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VSCO-2-CE",
+     "commit": "440300901dfe9275fd84e0b7763af1f8443ae62e",
+     "path": "Brass/Tenor Trombone/sus/tenortbn_sus_D#3_v2_1.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VSCO-2-CE",
+     "commit": "440300901dfe9275fd84e0b7763af1f8443ae62e",
+     "path": "Brass/Tenor Trombone/sus/tenortbn_sus_F3_v2_1.wav",
+     "license": "CC0-1.0"
+    }
+   ]
+  },
+  {
+   "file": "realkick.bin",
+   "instrument": "realkick",
+   "license": "CC0-1.0",
+   "sources": [
+    {
+     "repo": "github.com/sfzinstruments/virtuosity_drums",
+     "commit": "9f04cf9a734527edfbb0a4eee1f674e45bbf71bc",
+     "path": "Samples/kickmic/kick/kickmic_kick_snoff_vl1_rr1.flac",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/virtuosity_drums",
+     "commit": "9f04cf9a734527edfbb0a4eee1f674e45bbf71bc",
+     "path": "Samples/oh/kick/oh_kick_snoff_vl1_rr1.flac",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/virtuosity_drums",
+     "commit": "9f04cf9a734527edfbb0a4eee1f674e45bbf71bc",
+     "path": "Samples/kickmic/kick/kickmic_kick_snoff_vl1_rr2.flac",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/virtuosity_drums",
+     "commit": "9f04cf9a734527edfbb0a4eee1f674e45bbf71bc",
+     "path": "Samples/oh/kick/oh_kick_snoff_vl1_rr2.flac",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/virtuosity_drums",
+     "commit": "9f04cf9a734527edfbb0a4eee1f674e45bbf71bc",
+     "path": "Samples/kickmic/kick/kickmic_kick_snoff_vl1_rr3.flac",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/virtuosity_drums",
+     "commit": "9f04cf9a734527edfbb0a4eee1f674e45bbf71bc",
+     "path": "Samples/oh/kick/oh_kick_snoff_vl1_rr3.flac",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/virtuosity_drums",
+     "commit": "9f04cf9a734527edfbb0a4eee1f674e45bbf71bc",
+     "path": "Samples/kickmic/kick/kickmic_kick_snoff_vl1_rr4.flac",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/virtuosity_drums",
+     "commit": "9f04cf9a734527edfbb0a4eee1f674e45bbf71bc",
+     "path": "Samples/oh/kick/oh_kick_snoff_vl1_rr4.flac",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/virtuosity_drums",
+     "commit": "9f04cf9a734527edfbb0a4eee1f674e45bbf71bc",
+     "path": "Samples/kickmic/kick/kickmic_kick_snoff_vl2_rr1.flac",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/virtuosity_drums",
+     "commit": "9f04cf9a734527edfbb0a4eee1f674e45bbf71bc",
+     "path": "Samples/oh/kick/oh_kick_snoff_vl2_rr1.flac",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/virtuosity_drums",
+     "commit": "9f04cf9a734527edfbb0a4eee1f674e45bbf71bc",
+     "path": "Samples/kickmic/kick/kickmic_kick_snoff_vl2_rr2.flac",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/virtuosity_drums",
+     "commit": "9f04cf9a734527edfbb0a4eee1f674e45bbf71bc",
+     "path": "Samples/oh/kick/oh_kick_snoff_vl2_rr2.flac",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/virtuosity_drums",
+     "commit": "9f04cf9a734527edfbb0a4eee1f674e45bbf71bc",
+     "path": "Samples/kickmic/kick/kickmic_kick_snoff_vl2_rr3.flac",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/virtuosity_drums",
+     "commit": "9f04cf9a734527edfbb0a4eee1f674e45bbf71bc",
+     "path": "Samples/oh/kick/oh_kick_snoff_vl2_rr3.flac",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/virtuosity_drums",
+     "commit": "9f04cf9a734527edfbb0a4eee1f674e45bbf71bc",
+     "path": "Samples/kickmic/kick/kickmic_kick_snoff_vl2_rr4.flac",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/virtuosity_drums",
+     "commit": "9f04cf9a734527edfbb0a4eee1f674e45bbf71bc",
+     "path": "Samples/oh/kick/oh_kick_snoff_vl2_rr4.flac",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/virtuosity_drums",
+     "commit": "9f04cf9a734527edfbb0a4eee1f674e45bbf71bc",
+     "path": "Samples/kickmic/kick/kickmic_kick_snoff_vl3_rr1.flac",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/virtuosity_drums",
+     "commit": "9f04cf9a734527edfbb0a4eee1f674e45bbf71bc",
+     "path": "Samples/oh/kick/oh_kick_snoff_vl3_rr1.flac",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/virtuosity_drums",
+     "commit": "9f04cf9a734527edfbb0a4eee1f674e45bbf71bc",
+     "path": "Samples/kickmic/kick/kickmic_kick_snoff_vl3_rr2.flac",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/virtuosity_drums",
+     "commit": "9f04cf9a734527edfbb0a4eee1f674e45bbf71bc",
+     "path": "Samples/oh/kick/oh_kick_snoff_vl3_rr2.flac",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/virtuosity_drums",
+     "commit": "9f04cf9a734527edfbb0a4eee1f674e45bbf71bc",
+     "path": "Samples/kickmic/kick/kickmic_kick_snoff_vl3_rr3.flac",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/virtuosity_drums",
+     "commit": "9f04cf9a734527edfbb0a4eee1f674e45bbf71bc",
+     "path": "Samples/oh/kick/oh_kick_snoff_vl3_rr3.flac",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/virtuosity_drums",
+     "commit": "9f04cf9a734527edfbb0a4eee1f674e45bbf71bc",
+     "path": "Samples/kickmic/kick/kickmic_kick_snoff_vl3_rr4.flac",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/virtuosity_drums",
+     "commit": "9f04cf9a734527edfbb0a4eee1f674e45bbf71bc",
+     "path": "Samples/oh/kick/oh_kick_snoff_vl3_rr4.flac",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/virtuosity_drums",
+     "commit": "9f04cf9a734527edfbb0a4eee1f674e45bbf71bc",
+     "path": "Samples/kickmic/kick/kickmic_kick_snoff_vl4_rr1.flac",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/virtuosity_drums",
+     "commit": "9f04cf9a734527edfbb0a4eee1f674e45bbf71bc",
+     "path": "Samples/oh/kick/oh_kick_snoff_vl4_rr1.flac",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/virtuosity_drums",
+     "commit": "9f04cf9a734527edfbb0a4eee1f674e45bbf71bc",
+     "path": "Samples/kickmic/kick/kickmic_kick_snoff_vl4_rr2.flac",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/virtuosity_drums",
+     "commit": "9f04cf9a734527edfbb0a4eee1f674e45bbf71bc",
+     "path": "Samples/oh/kick/oh_kick_snoff_vl4_rr2.flac",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/virtuosity_drums",
+     "commit": "9f04cf9a734527edfbb0a4eee1f674e45bbf71bc",
+     "path": "Samples/kickmic/kick/kickmic_kick_snoff_vl4_rr3.flac",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/virtuosity_drums",
+     "commit": "9f04cf9a734527edfbb0a4eee1f674e45bbf71bc",
+     "path": "Samples/oh/kick/oh_kick_snoff_vl4_rr3.flac",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/virtuosity_drums",
+     "commit": "9f04cf9a734527edfbb0a4eee1f674e45bbf71bc",
+     "path": "Samples/kickmic/kick/kickmic_kick_snoff_vl4_rr4.flac",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/virtuosity_drums",
+     "commit": "9f04cf9a734527edfbb0a4eee1f674e45bbf71bc",
+     "path": "Samples/oh/kick/oh_kick_snoff_vl4_rr4.flac",
+     "license": "CC0-1.0"
+    }
+   ]
+  },
+  {
+   "file": "realsnare.bin",
+   "instrument": "realsnare",
+   "license": "CC0-1.0",
+   "sources": [
+    {
+     "repo": "github.com/sfzinstruments/virtuosity_drums",
+     "commit": "9f04cf9a734527edfbb0a4eee1f674e45bbf71bc",
+     "path": "Samples/oh/snare/oh_snare_center_vl6.flac",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/virtuosity_drums",
+     "commit": "9f04cf9a734527edfbb0a4eee1f674e45bbf71bc",
+     "path": "Samples/oh/snare/oh_snare_center_vl7.flac",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/virtuosity_drums",
+     "commit": "9f04cf9a734527edfbb0a4eee1f674e45bbf71bc",
+     "path": "Samples/oh/snare/oh_snare_center_vl8.flac",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/virtuosity_drums",
+     "commit": "9f04cf9a734527edfbb0a4eee1f674e45bbf71bc",
+     "path": "Samples/oh/snare/oh_snare_center_vl9.flac",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/virtuosity_drums",
+     "commit": "9f04cf9a734527edfbb0a4eee1f674e45bbf71bc",
+     "path": "Samples/oh/snare/oh_snare_center_vl17.flac",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/virtuosity_drums",
+     "commit": "9f04cf9a734527edfbb0a4eee1f674e45bbf71bc",
+     "path": "Samples/oh/snare/oh_snare_center_vl18.flac",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/virtuosity_drums",
+     "commit": "9f04cf9a734527edfbb0a4eee1f674e45bbf71bc",
+     "path": "Samples/oh/snare/oh_snare_center_vl19.flac",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/virtuosity_drums",
+     "commit": "9f04cf9a734527edfbb0a4eee1f674e45bbf71bc",
+     "path": "Samples/oh/snare/oh_snare_center_vl20.flac",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/virtuosity_drums",
+     "commit": "9f04cf9a734527edfbb0a4eee1f674e45bbf71bc",
+     "path": "Samples/oh/snare/oh_snare_center_vl31.flac",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/virtuosity_drums",
+     "commit": "9f04cf9a734527edfbb0a4eee1f674e45bbf71bc",
+     "path": "Samples/oh/snare/oh_snare_center_vl32.flac",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/virtuosity_drums",
+     "commit": "9f04cf9a734527edfbb0a4eee1f674e45bbf71bc",
+     "path": "Samples/oh/snare/oh_snare_center_vl33.flac",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/virtuosity_drums",
+     "commit": "9f04cf9a734527edfbb0a4eee1f674e45bbf71bc",
+     "path": "Samples/oh/snare/oh_snare_center_vl34.flac",
+     "license": "CC0-1.0"
+    }
+   ]
+  },
+  {
+   "file": "rimclick.bin",
+   "instrument": "rimclick",
+   "license": "CC0-1.0",
+   "sources": [
+    {
+     "repo": "github.com/sfzinstruments/virtuosity_drums",
+     "commit": "9f04cf9a734527edfbb0a4eee1f674e45bbf71bc",
+     "path": "Samples/oh/snare/oh_snare_crossstick_vl3.flac",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/virtuosity_drums",
+     "commit": "9f04cf9a734527edfbb0a4eee1f674e45bbf71bc",
+     "path": "Samples/oh/snare/oh_snare_crossstick_vl4.flac",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/virtuosity_drums",
+     "commit": "9f04cf9a734527edfbb0a4eee1f674e45bbf71bc",
+     "path": "Samples/oh/snare/oh_snare_crossstick_vl5.flac",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/virtuosity_drums",
+     "commit": "9f04cf9a734527edfbb0a4eee1f674e45bbf71bc",
+     "path": "Samples/oh/snare/oh_snare_crossstick_vl6.flac",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/virtuosity_drums",
+     "commit": "9f04cf9a734527edfbb0a4eee1f674e45bbf71bc",
+     "path": "Samples/oh/snare/oh_snare_crossstick_vl11.flac",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/virtuosity_drums",
+     "commit": "9f04cf9a734527edfbb0a4eee1f674e45bbf71bc",
+     "path": "Samples/oh/snare/oh_snare_crossstick_vl12.flac",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/virtuosity_drums",
+     "commit": "9f04cf9a734527edfbb0a4eee1f674e45bbf71bc",
+     "path": "Samples/oh/snare/oh_snare_crossstick_vl13.flac",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/virtuosity_drums",
+     "commit": "9f04cf9a734527edfbb0a4eee1f674e45bbf71bc",
+     "path": "Samples/oh/snare/oh_snare_crossstick_vl14.flac",
+     "license": "CC0-1.0"
+    }
+   ]
+  },
+  {
+   "file": "realhat.bin",
+   "instrument": "realhat",
+   "license": "CC0-1.0",
+   "sources": [
+    {
+     "repo": "github.com/sfzinstruments/virtuosity_drums",
+     "commit": "9f04cf9a734527edfbb0a4eee1f674e45bbf71bc",
+     "path": "Samples/oh/hh/oh_hh_closed_vl1_rr1.flac",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/virtuosity_drums",
+     "commit": "9f04cf9a734527edfbb0a4eee1f674e45bbf71bc",
+     "path": "Samples/oh/hh/oh_hh_closed_vl1_rr2.flac",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/virtuosity_drums",
+     "commit": "9f04cf9a734527edfbb0a4eee1f674e45bbf71bc",
+     "path": "Samples/oh/hh/oh_hh_closed_vl1_rr3.flac",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/virtuosity_drums",
+     "commit": "9f04cf9a734527edfbb0a4eee1f674e45bbf71bc",
+     "path": "Samples/oh/hh/oh_hh_closed_vl1_rr4.flac",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/virtuosity_drums",
+     "commit": "9f04cf9a734527edfbb0a4eee1f674e45bbf71bc",
+     "path": "Samples/oh/hh/oh_hh_closed_vl3_rr1.flac",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/virtuosity_drums",
+     "commit": "9f04cf9a734527edfbb0a4eee1f674e45bbf71bc",
+     "path": "Samples/oh/hh/oh_hh_closed_vl3_rr2.flac",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/virtuosity_drums",
+     "commit": "9f04cf9a734527edfbb0a4eee1f674e45bbf71bc",
+     "path": "Samples/oh/hh/oh_hh_closed_vl3_rr3.flac",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/virtuosity_drums",
+     "commit": "9f04cf9a734527edfbb0a4eee1f674e45bbf71bc",
+     "path": "Samples/oh/hh/oh_hh_closed_vl3_rr4.flac",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/virtuosity_drums",
+     "commit": "9f04cf9a734527edfbb0a4eee1f674e45bbf71bc",
+     "path": "Samples/oh/hh/oh_hh_closed_vl4_rr1.flac",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/virtuosity_drums",
+     "commit": "9f04cf9a734527edfbb0a4eee1f674e45bbf71bc",
+     "path": "Samples/oh/hh/oh_hh_closed_vl4_rr2.flac",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/virtuosity_drums",
+     "commit": "9f04cf9a734527edfbb0a4eee1f674e45bbf71bc",
+     "path": "Samples/oh/hh/oh_hh_closed_vl4_rr3.flac",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/virtuosity_drums",
+     "commit": "9f04cf9a734527edfbb0a4eee1f674e45bbf71bc",
+     "path": "Samples/oh/hh/oh_hh_closed_vl4_rr4.flac",
+     "license": "CC0-1.0"
+    }
+   ]
+  },
+  {
+   "file": "openhat.bin",
+   "instrument": "openhat",
+   "license": "CC0-1.0",
+   "sources": [
+    {
+     "repo": "github.com/sfzinstruments/virtuosity_drums",
+     "commit": "9f04cf9a734527edfbb0a4eee1f674e45bbf71bc",
+     "path": "Samples/oh/hh/oh_hh_open_vl2_rr1.flac",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/virtuosity_drums",
+     "commit": "9f04cf9a734527edfbb0a4eee1f674e45bbf71bc",
+     "path": "Samples/oh/hh/oh_hh_open_vl2_rr2.flac",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/virtuosity_drums",
+     "commit": "9f04cf9a734527edfbb0a4eee1f674e45bbf71bc",
+     "path": "Samples/oh/hh/oh_hh_open_vl2_rr3.flac",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/virtuosity_drums",
+     "commit": "9f04cf9a734527edfbb0a4eee1f674e45bbf71bc",
+     "path": "Samples/oh/hh/oh_hh_open_vl4_rr1.flac",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/virtuosity_drums",
+     "commit": "9f04cf9a734527edfbb0a4eee1f674e45bbf71bc",
+     "path": "Samples/oh/hh/oh_hh_open_vl4_rr2.flac",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/virtuosity_drums",
+     "commit": "9f04cf9a734527edfbb0a4eee1f674e45bbf71bc",
+     "path": "Samples/oh/hh/oh_hh_open_vl4_rr3.flac",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/virtuosity_drums",
+     "commit": "9f04cf9a734527edfbb0a4eee1f674e45bbf71bc",
+     "path": "Samples/oh/hh/oh_hh_open_vl3_rr1.flac",
+     "license": "CC0-1.0"
+    }
+   ]
+  },
+  {
+   "file": "pedalhat.bin",
+   "instrument": "pedalhat",
+   "license": "CC0-1.0",
+   "sources": [
+    {
+     "repo": "github.com/sfzinstruments/virtuosity_drums",
+     "commit": "9f04cf9a734527edfbb0a4eee1f674e45bbf71bc",
+     "path": "Samples/oh/hh/oh_hh_pedal_vl2_rr1.flac",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/virtuosity_drums",
+     "commit": "9f04cf9a734527edfbb0a4eee1f674e45bbf71bc",
+     "path": "Samples/oh/hh/oh_hh_pedal_vl2_rr2.flac",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/virtuosity_drums",
+     "commit": "9f04cf9a734527edfbb0a4eee1f674e45bbf71bc",
+     "path": "Samples/oh/hh/oh_hh_pedal_vl2_rr3.flac",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/virtuosity_drums",
+     "commit": "9f04cf9a734527edfbb0a4eee1f674e45bbf71bc",
+     "path": "Samples/oh/hh/oh_hh_pedal_vl2_rr4.flac",
+     "license": "CC0-1.0"
+    }
+   ]
+  },
+  {
+   "file": "realride.bin",
+   "instrument": "realride",
+   "license": "CC0-1.0",
+   "sources": [
+    {
+     "repo": "github.com/sfzinstruments/virtuosity_drums",
+     "commit": "9f04cf9a734527edfbb0a4eee1f674e45bbf71bc",
+     "path": "Samples/oh/ride/oh_ride_ride_vl1_rr1.flac",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/virtuosity_drums",
+     "commit": "9f04cf9a734527edfbb0a4eee1f674e45bbf71bc",
+     "path": "Samples/oh/ride/oh_ride_ride_vl1_rr2.flac",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/virtuosity_drums",
+     "commit": "9f04cf9a734527edfbb0a4eee1f674e45bbf71bc",
+     "path": "Samples/oh/ride/oh_ride_ride_vl1_rr3.flac",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/virtuosity_drums",
+     "commit": "9f04cf9a734527edfbb0a4eee1f674e45bbf71bc",
+     "path": "Samples/oh/ride/oh_ride_ride_vl1_rr4.flac",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/virtuosity_drums",
+     "commit": "9f04cf9a734527edfbb0a4eee1f674e45bbf71bc",
+     "path": "Samples/oh/ride/oh_ride_ride_vl3_rr1.flac",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/virtuosity_drums",
+     "commit": "9f04cf9a734527edfbb0a4eee1f674e45bbf71bc",
+     "path": "Samples/oh/ride/oh_ride_ride_vl3_rr2.flac",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/virtuosity_drums",
+     "commit": "9f04cf9a734527edfbb0a4eee1f674e45bbf71bc",
+     "path": "Samples/oh/ride/oh_ride_ride_vl3_rr3.flac",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/virtuosity_drums",
+     "commit": "9f04cf9a734527edfbb0a4eee1f674e45bbf71bc",
+     "path": "Samples/oh/ride/oh_ride_ride_vl3_rr4.flac",
+     "license": "CC0-1.0"
+    }
+   ]
+  },
+  {
+   "file": "ridebell.bin",
+   "instrument": "ridebell",
+   "license": "CC0-1.0",
+   "sources": [
+    {
+     "repo": "github.com/sfzinstruments/virtuosity_drums",
+     "commit": "9f04cf9a734527edfbb0a4eee1f674e45bbf71bc",
+     "path": "Samples/oh/ride/oh_ride_bell_vl2_rr1.flac",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/virtuosity_drums",
+     "commit": "9f04cf9a734527edfbb0a4eee1f674e45bbf71bc",
+     "path": "Samples/oh/ride/oh_ride_bell_vl2_rr2.flac",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/virtuosity_drums",
+     "commit": "9f04cf9a734527edfbb0a4eee1f674e45bbf71bc",
+     "path": "Samples/oh/ride/oh_ride_bell_vl2_rr3.flac",
+     "license": "CC0-1.0"
+    }
+   ]
+  },
+  {
+   "file": "realcrash.bin",
+   "instrument": "realcrash",
+   "license": "CC0-1.0",
+   "sources": [
+    {
+     "repo": "github.com/sfzinstruments/virtuosity_drums",
+     "commit": "9f04cf9a734527edfbb0a4eee1f674e45bbf71bc",
+     "path": "Samples/oh/crash/oh_crash_crash_vl2_rr1.flac",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/virtuosity_drums",
+     "commit": "9f04cf9a734527edfbb0a4eee1f674e45bbf71bc",
+     "path": "Samples/oh/crash/oh_crash_crash_vl2_rr2.flac",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/virtuosity_drums",
+     "commit": "9f04cf9a734527edfbb0a4eee1f674e45bbf71bc",
+     "path": "Samples/oh/crash/oh_crash_crash_vl2_rr3.flac",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/virtuosity_drums",
+     "commit": "9f04cf9a734527edfbb0a4eee1f674e45bbf71bc",
+     "path": "Samples/oh/crash/oh_crash_crash_vl2_rr4.flac",
+     "license": "CC0-1.0"
+    }
+   ]
+  },
+  {
+   "file": "hightom.bin",
+   "instrument": "hightom",
+   "license": "CC0-1.0",
+   "sources": [
+    {
+     "repo": "github.com/sfzinstruments/virtuosity_drums",
+     "commit": "9f04cf9a734527edfbb0a4eee1f674e45bbf71bc",
+     "path": "Samples/oh/htom/oh_htom_center_vl4.flac",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/virtuosity_drums",
+     "commit": "9f04cf9a734527edfbb0a4eee1f674e45bbf71bc",
+     "path": "Samples/oh/htom/oh_htom_center_vl5.flac",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/virtuosity_drums",
+     "commit": "9f04cf9a734527edfbb0a4eee1f674e45bbf71bc",
+     "path": "Samples/oh/htom/oh_htom_center_vl6.flac",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/virtuosity_drums",
+     "commit": "9f04cf9a734527edfbb0a4eee1f674e45bbf71bc",
+     "path": "Samples/oh/htom/oh_htom_center_vl7.flac",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/virtuosity_drums",
+     "commit": "9f04cf9a734527edfbb0a4eee1f674e45bbf71bc",
+     "path": "Samples/oh/htom/oh_htom_center_vl12.flac",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/virtuosity_drums",
+     "commit": "9f04cf9a734527edfbb0a4eee1f674e45bbf71bc",
+     "path": "Samples/oh/htom/oh_htom_center_vl13.flac",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/virtuosity_drums",
+     "commit": "9f04cf9a734527edfbb0a4eee1f674e45bbf71bc",
+     "path": "Samples/oh/htom/oh_htom_center_vl14.flac",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/virtuosity_drums",
+     "commit": "9f04cf9a734527edfbb0a4eee1f674e45bbf71bc",
+     "path": "Samples/oh/htom/oh_htom_center_vl15.flac",
+     "license": "CC0-1.0"
+    }
+   ]
+  },
+  {
+   "file": "floortom.bin",
+   "instrument": "floortom",
+   "license": "CC0-1.0",
+   "sources": [
+    {
+     "repo": "github.com/sfzinstruments/virtuosity_drums",
+     "commit": "9f04cf9a734527edfbb0a4eee1f674e45bbf71bc",
+     "path": "Samples/oh/ltom/oh_ltom_center_vl4.flac",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/virtuosity_drums",
+     "commit": "9f04cf9a734527edfbb0a4eee1f674e45bbf71bc",
+     "path": "Samples/oh/ltom/oh_ltom_center_vl5.flac",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/virtuosity_drums",
+     "commit": "9f04cf9a734527edfbb0a4eee1f674e45bbf71bc",
+     "path": "Samples/oh/ltom/oh_ltom_center_vl6.flac",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/virtuosity_drums",
+     "commit": "9f04cf9a734527edfbb0a4eee1f674e45bbf71bc",
+     "path": "Samples/oh/ltom/oh_ltom_center_vl7.flac",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/virtuosity_drums",
+     "commit": "9f04cf9a734527edfbb0a4eee1f674e45bbf71bc",
+     "path": "Samples/oh/ltom/oh_ltom_center_vl12.flac",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/virtuosity_drums",
+     "commit": "9f04cf9a734527edfbb0a4eee1f674e45bbf71bc",
+     "path": "Samples/oh/ltom/oh_ltom_center_vl13.flac",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/virtuosity_drums",
+     "commit": "9f04cf9a734527edfbb0a4eee1f674e45bbf71bc",
+     "path": "Samples/oh/ltom/oh_ltom_center_vl14.flac",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/virtuosity_drums",
+     "commit": "9f04cf9a734527edfbb0a4eee1f674e45bbf71bc",
+     "path": "Samples/oh/ltom/oh_ltom_center_vl15.flac",
+     "license": "CC0-1.0"
+    }
+   ]
+  },
+  {
+   "file": "brushhit.bin",
+   "instrument": "brushhit",
+   "license": "CC0-1.0",
+   "sources": [
+    {
+     "repo": "github.com/sfzinstruments/karoryfer.frankensnare",
+     "commit": "9151c2d79fcbb73c65d63f78918d4ba7abc91a81",
+     "path": "Samples/14d_brush/top/sb_vl2_rr1.flac",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/karoryfer.frankensnare",
+     "commit": "9151c2d79fcbb73c65d63f78918d4ba7abc91a81",
+     "path": "Samples/14d_brush/top/sb_vl2_rr2.flac",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/karoryfer.frankensnare",
+     "commit": "9151c2d79fcbb73c65d63f78918d4ba7abc91a81",
+     "path": "Samples/14d_brush/top/sb_vl2_rr3.flac",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/karoryfer.frankensnare",
+     "commit": "9151c2d79fcbb73c65d63f78918d4ba7abc91a81",
+     "path": "Samples/14d_brush/top/sb_vl2_rr4.flac",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/karoryfer.frankensnare",
+     "commit": "9151c2d79fcbb73c65d63f78918d4ba7abc91a81",
+     "path": "Samples/14d_brush/top/sb_vl4_rr1.flac",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/karoryfer.frankensnare",
+     "commit": "9151c2d79fcbb73c65d63f78918d4ba7abc91a81",
+     "path": "Samples/14d_brush/top/sb_vl4_rr2.flac",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/karoryfer.frankensnare",
+     "commit": "9151c2d79fcbb73c65d63f78918d4ba7abc91a81",
+     "path": "Samples/14d_brush/top/sb_vl4_rr3.flac",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/karoryfer.frankensnare",
+     "commit": "9151c2d79fcbb73c65d63f78918d4ba7abc91a81",
+     "path": "Samples/14d_brush/top/sb_vl4_rr4.flac",
+     "license": "CC0-1.0"
+    }
+   ]
+  },
+  {
+   "file": "brushstir.bin",
+   "instrument": "brushstir",
+   "license": "CC0-1.0",
+   "sources": [
+    {
+     "repo": "github.com/sfzinstruments/karoryfer.frankensnare",
+     "commit": "9151c2d79fcbb73c65d63f78918d4ba7abc91a81",
+     "path": "Samples/14d_brush/top/stir_dl2_rr1.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/karoryfer.frankensnare",
+     "commit": "9151c2d79fcbb73c65d63f78918d4ba7abc91a81",
+     "path": "Samples/14d_brush/top/stir_dl2_rr2.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/karoryfer.frankensnare",
+     "commit": "9151c2d79fcbb73c65d63f78918d4ba7abc91a81",
+     "path": "Samples/14d_brush/top/stir_dl2_rr3.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/karoryfer.frankensnare",
+     "commit": "9151c2d79fcbb73c65d63f78918d4ba7abc91a81",
+     "path": "Samples/14d_brush/top/stir_dl2_rr4.wav",
+     "license": "CC0-1.0"
+    }
+   ]
+  },
+  {
+   "file": "handclap.bin",
+   "instrument": "handclap",
+   "license": "CC0-1.0",
+   "sources": [
+    {
+     "repo": "github.com/sgossner/VCSL",
+     "commit": "2a79b53be5a3b8d273bdc9491a6dc3e129cf3dd1",
+     "path": "Idiophones/Struck Idiophones/Claps/Clap_rr1.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VCSL",
+     "commit": "2a79b53be5a3b8d273bdc9491a6dc3e129cf3dd1",
+     "path": "Idiophones/Struck Idiophones/Claps/Clap_rr2.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VCSL",
+     "commit": "2a79b53be5a3b8d273bdc9491a6dc3e129cf3dd1",
+     "path": "Idiophones/Struck Idiophones/Claps/Clap_rr3.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VCSL",
+     "commit": "2a79b53be5a3b8d273bdc9491a6dc3e129cf3dd1",
+     "path": "Idiophones/Struck Idiophones/Claps/Clap_rr4.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VCSL",
+     "commit": "2a79b53be5a3b8d273bdc9491a6dc3e129cf3dd1",
+     "path": "Idiophones/Struck Idiophones/Claps/Clap_rr5.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VCSL",
+     "commit": "2a79b53be5a3b8d273bdc9491a6dc3e129cf3dd1",
+     "path": "Idiophones/Struck Idiophones/Claps/Clap_rr6.wav",
+     "license": "CC0-1.0"
+    }
+   ]
+  },
+  {
+   "file": "fingersnap.bin",
+   "instrument": "fingersnap",
+   "license": "CC0-1.0",
+   "sources": [
+    {
+     "repo": "github.com/sfzinstruments/body_percussion",
+     "commit": "4ac9d8966679c648b62fa10a188179e186b97f24",
+     "path": "Samples/body/snap_l_rr1.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/body_percussion",
+     "commit": "4ac9d8966679c648b62fa10a188179e186b97f24",
+     "path": "Samples/body/snap_r_rr1.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/body_percussion",
+     "commit": "4ac9d8966679c648b62fa10a188179e186b97f24",
+     "path": "Samples/body/snap_l_rr2.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/body_percussion",
+     "commit": "4ac9d8966679c648b62fa10a188179e186b97f24",
+     "path": "Samples/body/snap_r_rr2.wav",
+     "license": "CC0-1.0"
+    }
+   ]
+  },
+  {
+   "file": "stomp.bin",
+   "instrument": "stomp",
+   "license": "CC0-1.0",
+   "sources": [
+    {
+     "repo": "github.com/sfzinstruments/body_percussion",
+     "commit": "4ac9d8966679c648b62fa10a188179e186b97f24",
+     "path": "Samples/body/stomp_l_vl1_rr1.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/body_percussion",
+     "commit": "4ac9d8966679c648b62fa10a188179e186b97f24",
+     "path": "Samples/body/stomp_r_vl1_rr1.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/body_percussion",
+     "commit": "4ac9d8966679c648b62fa10a188179e186b97f24",
+     "path": "Samples/body/stomp_l_vl1_rr2.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/body_percussion",
+     "commit": "4ac9d8966679c648b62fa10a188179e186b97f24",
+     "path": "Samples/body/stomp_r_vl1_rr2.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/body_percussion",
+     "commit": "4ac9d8966679c648b62fa10a188179e186b97f24",
+     "path": "Samples/body/stomp_l_vl2_rr1.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/body_percussion",
+     "commit": "4ac9d8966679c648b62fa10a188179e186b97f24",
+     "path": "Samples/body/stomp_r_vl2_rr1.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/body_percussion",
+     "commit": "4ac9d8966679c648b62fa10a188179e186b97f24",
+     "path": "Samples/body/stomp_l_vl2_rr2.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/body_percussion",
+     "commit": "4ac9d8966679c648b62fa10a188179e186b97f24",
+     "path": "Samples/body/stomp_r_vl2_rr2.wav",
+     "license": "CC0-1.0"
+    }
+   ]
+  },
+  {
+   "file": "realshaker.bin",
+   "instrument": "realshaker",
+   "license": "CC0-1.0",
+   "sources": [
+    {
+     "repo": "github.com/sfzinstruments/virtuosity_drums",
+     "commit": "9f04cf9a734527edfbb0a4eee1f674e45bbf71bc",
+     "path": "Samples/perc/close/shaker/LShaker_Shake1D_rr1_Close.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/virtuosity_drums",
+     "commit": "9f04cf9a734527edfbb0a4eee1f674e45bbf71bc",
+     "path": "Samples/perc/close/shaker/LShaker_Shake1U_rr1_Close.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/virtuosity_drums",
+     "commit": "9f04cf9a734527edfbb0a4eee1f674e45bbf71bc",
+     "path": "Samples/perc/close/shaker/LShaker_Shake1D_rr2_Close.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/virtuosity_drums",
+     "commit": "9f04cf9a734527edfbb0a4eee1f674e45bbf71bc",
+     "path": "Samples/perc/close/shaker/LShaker_Shake1U_rr2_Close.wav",
+     "license": "CC0-1.0"
+    }
+   ]
+  },
+  {
+   "file": "tambourine.bin",
+   "instrument": "tambourine",
+   "license": "CC0-1.0",
+   "sources": [
+    {
+     "repo": "github.com/sfzinstruments/virtuosity_drums",
+     "commit": "9f04cf9a734527edfbb0a4eee1f674e45bbf71bc",
+     "path": "Samples/perc/close/tambourine/Tamb1_Shake_rr1_Close.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/virtuosity_drums",
+     "commit": "9f04cf9a734527edfbb0a4eee1f674e45bbf71bc",
+     "path": "Samples/perc/close/tambourine/Tamb1_Shake_rr2_Close.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/virtuosity_drums",
+     "commit": "9f04cf9a734527edfbb0a4eee1f674e45bbf71bc",
+     "path": "Samples/perc/close/tambourine/Tamb1_Shake_rr3_Close.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/virtuosity_drums",
+     "commit": "9f04cf9a734527edfbb0a4eee1f674e45bbf71bc",
+     "path": "Samples/perc/close/tambourine/Tamb1_Shake_rr4_Close.wav",
+     "license": "CC0-1.0"
+    }
+   ]
+  },
+  {
+   "file": "cowbell.bin",
+   "instrument": "cowbell",
+   "license": "CC0-1.0",
+   "sources": [
+    {
+     "repo": "github.com/sfzinstruments/virtuosity_drums",
+     "commit": "9f04cf9a734527edfbb0a4eee1f674e45bbf71bc",
+     "path": "Samples/perc/close/cowbell/Cowbell1_Normal_v1_rr1_Close.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/virtuosity_drums",
+     "commit": "9f04cf9a734527edfbb0a4eee1f674e45bbf71bc",
+     "path": "Samples/perc/close/cowbell/Cowbell1_Normal_v1_rr2_Close.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/virtuosity_drums",
+     "commit": "9f04cf9a734527edfbb0a4eee1f674e45bbf71bc",
+     "path": "Samples/perc/close/cowbell/Cowbell1_Normal_v1_rr3_Close.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/virtuosity_drums",
+     "commit": "9f04cf9a734527edfbb0a4eee1f674e45bbf71bc",
+     "path": "Samples/perc/close/cowbell/Cowbell1_Normal_v1_rr4_Close.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/virtuosity_drums",
+     "commit": "9f04cf9a734527edfbb0a4eee1f674e45bbf71bc",
+     "path": "Samples/perc/close/cowbell/Cowbell1_Normal_v3_rr1_Close.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/virtuosity_drums",
+     "commit": "9f04cf9a734527edfbb0a4eee1f674e45bbf71bc",
+     "path": "Samples/perc/close/cowbell/Cowbell1_Normal_v3_rr2_Close.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/virtuosity_drums",
+     "commit": "9f04cf9a734527edfbb0a4eee1f674e45bbf71bc",
+     "path": "Samples/perc/close/cowbell/Cowbell1_Normal_v3_rr3_Close.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/virtuosity_drums",
+     "commit": "9f04cf9a734527edfbb0a4eee1f674e45bbf71bc",
+     "path": "Samples/perc/close/cowbell/Cowbell1_Normal_v3_rr4_Close.wav",
+     "license": "CC0-1.0"
+    }
+   ]
+  },
+  {
+   "file": "claves.bin",
+   "instrument": "claves",
+   "license": "CC0-1.0",
+   "sources": [
+    {
+     "repo": "github.com/sfzinstruments/virtuosity_drums",
+     "commit": "9f04cf9a734527edfbb0a4eee1f674e45bbf71bc",
+     "path": "Samples/perc/close/claves/Claves1_Hit_v2_rr1_Close.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/virtuosity_drums",
+     "commit": "9f04cf9a734527edfbb0a4eee1f674e45bbf71bc",
+     "path": "Samples/perc/close/claves/Claves1_Hit_v2_rr2_Close.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/virtuosity_drums",
+     "commit": "9f04cf9a734527edfbb0a4eee1f674e45bbf71bc",
+     "path": "Samples/perc/close/claves/Claves1_Hit_v2_rr3_Close.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/virtuosity_drums",
+     "commit": "9f04cf9a734527edfbb0a4eee1f674e45bbf71bc",
+     "path": "Samples/perc/close/claves/Claves1_Hit_v2_rr4_Close.wav",
+     "license": "CC0-1.0"
+    }
+   ]
+  },
+  {
+   "file": "woodblock.bin",
+   "instrument": "woodblock",
+   "license": "CC0-1.0",
+   "sources": [
+    {
+     "repo": "github.com/sfzinstruments/virtuosity_drums",
+     "commit": "9f04cf9a734527edfbb0a4eee1f674e45bbf71bc",
+     "path": "Samples/perc/oh/woodblock/woodblock_hi_vl1_rr1.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/virtuosity_drums",
+     "commit": "9f04cf9a734527edfbb0a4eee1f674e45bbf71bc",
+     "path": "Samples/perc/oh/woodblock/woodblock_hi_vl1_rr2.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/virtuosity_drums",
+     "commit": "9f04cf9a734527edfbb0a4eee1f674e45bbf71bc",
+     "path": "Samples/perc/oh/woodblock/woodblock_hi_vl1_rr3.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/virtuosity_drums",
+     "commit": "9f04cf9a734527edfbb0a4eee1f674e45bbf71bc",
+     "path": "Samples/perc/oh/woodblock/woodblock_hi_vl1_rr4.wav",
+     "license": "CC0-1.0"
+    }
+   ]
+  },
+  {
+   "file": "bongo.bin",
+   "instrument": "bongo",
+   "license": "CC0-1.0",
+   "sources": [
+    {
+     "repo": "github.com/sfzinstruments/virtuosity_drums",
+     "commit": "9f04cf9a734527edfbb0a4eee1f674e45bbf71bc",
+     "path": "Samples/perc/close/bongoh/BongoH_Hit1_v1_rr1_Close.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/virtuosity_drums",
+     "commit": "9f04cf9a734527edfbb0a4eee1f674e45bbf71bc",
+     "path": "Samples/perc/close/bongoh/BongoH_Hit1_v1_rr2_Close.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/virtuosity_drums",
+     "commit": "9f04cf9a734527edfbb0a4eee1f674e45bbf71bc",
+     "path": "Samples/perc/close/bongoh/BongoH_Hit1_v1_rr3_Close.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/virtuosity_drums",
+     "commit": "9f04cf9a734527edfbb0a4eee1f674e45bbf71bc",
+     "path": "Samples/perc/close/bongoh/BongoH_Hit1_v1_rr4_Close.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/virtuosity_drums",
+     "commit": "9f04cf9a734527edfbb0a4eee1f674e45bbf71bc",
+     "path": "Samples/perc/close/bongoh/BongoH_Hit1_v3_rr1_Close.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/virtuosity_drums",
+     "commit": "9f04cf9a734527edfbb0a4eee1f674e45bbf71bc",
+     "path": "Samples/perc/close/bongoh/BongoH_Hit1_v3_rr2_Close.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/virtuosity_drums",
+     "commit": "9f04cf9a734527edfbb0a4eee1f674e45bbf71bc",
+     "path": "Samples/perc/close/bongoh/BongoH_Hit1_v3_rr3_Close.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/virtuosity_drums",
+     "commit": "9f04cf9a734527edfbb0a4eee1f674e45bbf71bc",
+     "path": "Samples/perc/close/bongoh/BongoH_Hit1_v3_rr4_Close.wav",
+     "license": "CC0-1.0"
+    }
+   ]
+  },
+  {
+   "file": "realconga.bin",
+   "instrument": "realconga",
+   "license": "CC0-1.0",
+   "sources": [
+    {
+     "repo": "github.com/sfzinstruments/virtuosity_drums",
+     "commit": "9f04cf9a734527edfbb0a4eee1f674e45bbf71bc",
+     "path": "Samples/perc/close/conga/Conga_22_HitN_1_50_rr1_Close.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/virtuosity_drums",
+     "commit": "9f04cf9a734527edfbb0a4eee1f674e45bbf71bc",
+     "path": "Samples/perc/close/conga/Conga_22_HitN_1_50_rr2_Close.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/virtuosity_drums",
+     "commit": "9f04cf9a734527edfbb0a4eee1f674e45bbf71bc",
+     "path": "Samples/perc/close/conga/Conga_22_HitN_1_50_rr3_Close.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/virtuosity_drums",
+     "commit": "9f04cf9a734527edfbb0a4eee1f674e45bbf71bc",
+     "path": "Samples/perc/close/conga/Conga_22_HitN_1_50_rr4_Close.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/virtuosity_drums",
+     "commit": "9f04cf9a734527edfbb0a4eee1f674e45bbf71bc",
+     "path": "Samples/perc/close/conga/Conga_22_HitN_51_100_rr1_Close.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/virtuosity_drums",
+     "commit": "9f04cf9a734527edfbb0a4eee1f674e45bbf71bc",
+     "path": "Samples/perc/close/conga/Conga_22_HitN_51_100_rr2_Close.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/virtuosity_drums",
+     "commit": "9f04cf9a734527edfbb0a4eee1f674e45bbf71bc",
+     "path": "Samples/perc/close/conga/Conga_22_HitN_51_100_rr3_Close.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/virtuosity_drums",
+     "commit": "9f04cf9a734527edfbb0a4eee1f674e45bbf71bc",
+     "path": "Samples/perc/close/conga/Conga_22_HitN_51_100_rr4_Close.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/virtuosity_drums",
+     "commit": "9f04cf9a734527edfbb0a4eee1f674e45bbf71bc",
+     "path": "Samples/perc/close/conga/Conga_22_HitN_101_127_rr1_Close.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/virtuosity_drums",
+     "commit": "9f04cf9a734527edfbb0a4eee1f674e45bbf71bc",
+     "path": "Samples/perc/close/conga/Conga_22_HitN_101_127_rr2_Close.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/virtuosity_drums",
+     "commit": "9f04cf9a734527edfbb0a4eee1f674e45bbf71bc",
+     "path": "Samples/perc/close/conga/Conga_22_HitN_101_127_rr3_Close.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/virtuosity_drums",
+     "commit": "9f04cf9a734527edfbb0a4eee1f674e45bbf71bc",
+     "path": "Samples/perc/close/conga/Conga_22_HitN_101_127_rr4_Close.wav",
+     "license": "CC0-1.0"
+    }
+   ]
+  },
+  {
+   "file": "bobobo.bin",
+   "instrument": "bobobo",
+   "license": "CC0-1.0",
+   "sources": [
+    {
+     "repo": "github.com/sfzinstruments/karoryfer.gogodze-phu-vol-i",
+     "commit": "7452f62060cd3a468c78bc361d96a4dfb30879c9",
+     "path": "Samples/bobobo/bobobo_bass_vl3_rr1.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/karoryfer.gogodze-phu-vol-i",
+     "commit": "7452f62060cd3a468c78bc361d96a4dfb30879c9",
+     "path": "Samples/bobobo/bobobo_bass_vl3_rr2.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/karoryfer.gogodze-phu-vol-i",
+     "commit": "7452f62060cd3a468c78bc361d96a4dfb30879c9",
+     "path": "Samples/bobobo/bobobo_bass_vl3_rr3.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/karoryfer.gogodze-phu-vol-i",
+     "commit": "7452f62060cd3a468c78bc361d96a4dfb30879c9",
+     "path": "Samples/bobobo/bobobo_bass_vl3_rr4.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/karoryfer.gogodze-phu-vol-i",
+     "commit": "7452f62060cd3a468c78bc361d96a4dfb30879c9",
+     "path": "Samples/bobobo/bobobo_treble_s_vl3_rr1.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/karoryfer.gogodze-phu-vol-i",
+     "commit": "7452f62060cd3a468c78bc361d96a4dfb30879c9",
+     "path": "Samples/bobobo/bobobo_treble_s_vl3_rr2.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/karoryfer.gogodze-phu-vol-i",
+     "commit": "7452f62060cd3a468c78bc361d96a4dfb30879c9",
+     "path": "Samples/bobobo/bobobo_treble_s_vl3_rr3.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sfzinstruments/karoryfer.gogodze-phu-vol-i",
+     "commit": "7452f62060cd3a468c78bc361d96a4dfb30879c9",
+     "path": "Samples/bobobo/bobobo_treble_s_vl3_rr4.wav",
+     "license": "CC0-1.0"
+    }
+   ]
+  },
+  {
+   "file": "slitdrum.bin",
+   "instrument": "slitdrum",
+   "license": "CC0-1.0",
+   "sources": [
+    {
+     "repo": "github.com/sgossner/VSCO-2-CE",
+     "commit": "440300901dfe9275fd84e0b7763af1f8443ae62e",
+     "path": "VSCO 1 Percussion/varWood/log_drum/slitdrum1_mp_1.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VSCO-2-CE",
+     "commit": "440300901dfe9275fd84e0b7763af1f8443ae62e",
+     "path": "VSCO 1 Percussion/varWood/log_drum/slitdrum1_mp_2.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VSCO-2-CE",
+     "commit": "440300901dfe9275fd84e0b7763af1f8443ae62e",
+     "path": "VSCO 1 Percussion/varWood/log_drum/slitdrum1_mp_3.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VSCO-2-CE",
+     "commit": "440300901dfe9275fd84e0b7763af1f8443ae62e",
+     "path": "VSCO 1 Percussion/varWood/log_drum/slitdrum1_mp_4.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VSCO-2-CE",
+     "commit": "440300901dfe9275fd84e0b7763af1f8443ae62e",
+     "path": "VSCO 1 Percussion/varWood/log_drum/slitdrum1_ff_1.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VSCO-2-CE",
+     "commit": "440300901dfe9275fd84e0b7763af1f8443ae62e",
+     "path": "VSCO 1 Percussion/varWood/log_drum/slitdrum1_ff_2.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VSCO-2-CE",
+     "commit": "440300901dfe9275fd84e0b7763af1f8443ae62e",
+     "path": "VSCO 1 Percussion/varWood/log_drum/slitdrum1_ff_3.wav",
+     "license": "CC0-1.0"
+    },
+    {
+     "repo": "github.com/sgossner/VSCO-2-CE",
+     "commit": "440300901dfe9275fd84e0b7763af1f8443ae62e",
+     "path": "VSCO 1 Percussion/varWood/log_drum/slitdrum1_ff_4.wav",
+     "license": "CC0-1.0"
+    }
+   ]
+  }
+ ]
+}

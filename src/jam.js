@@ -1,0 +1,766 @@
+// jam(options, code): music as live code. Text patterns (pattern.js) say when, chain methods say how, one cycle is one bar.
+// Nothing is rendered until somebody asks for audio. renderBars() is linear and depends only on absolute bar time, so windows laid
+// end to end (tails added) equal the full render. Pure maths, browser safe.
+import { SR, Sound, bounce, reverb, rng, hash, db, clamp, checkOptions, pick } from './dsp.js';
+import { INSTRUMENTS, LEVEL, SEND } from './instruments.js';
+import { chord as readChord, voicing, loudness, note as readNote, CHORD } from './music.js';
+import { finish } from './core.js';
+import { keyOf, degree, roman, ROMAN, NAMES } from './theory.js';
+import * as synthMod from './synths.js';
+import { SAMPLED, SAMPLE_LEVEL, SAMPLE_SEND, sample } from './samples.js';
+import { Fr, parse, cycleOf, fastCycle, held, atoms, period, euclid, chance, patternError, Signal, curve } from './pattern.js';
+
+const { SYNTHS, SYNTH_LEVEL, synthInfo } = synthMod;
+
+// ---------- the players: recordings, synths and built-in instruments share one namespace ----------
+const BUILT = { // group and a few words for the built-in instruments
+  felt: ['keys', 'soft upright piano'], epiano: ['keys', 'electric piano with tines'], keys: ['keys', 'electric piano with tines'], upright: ['bass', 'upright bass'], bass: ['bass', 'fingered electric bass'], synthbass: ['bass', 'two saws over a sine'], logdrum: ['bass', 'hollow bending bass'],
+  guitar: ['strings', 'nylon guitar'], mallet: ['mallets', 'marimba'], vibes: ['mallets', 'vibraphone'], brass: ['winds', 'soft horns'], strings: ['strings', 'small string section'], pad: ['pads', 'warm wide pad'], lead: ['leads', 'flute-like lead'],
+  kick: ['drums', 'kick drum'], snare: ['drums', 'snare'], rim: ['drums', 'rim click'], hat: ['drums', 'closed hat'], hatOpen: ['drums', 'open hat'], ride: ['drums', 'ride cymbal'], crash: ['drums', 'crash cymbal'], tom: ['drums', 'tom'], tomLow: ['drums', 'low tom'], conga: ['drums', 'conga'], brush: ['drums', 'brush tap'], sweep: ['drums', 'brush circle'], clap: ['drums', 'hand claps'], shaker: ['drums', 'shaker'],
+};
+/** Every instrument jam() can play: { name: { group, about, drum, from } } */
+export function instruments() {
+  const out = {};
+  for (const [name, f] of Object.entries(INSTRUMENTS)) out[name] = { group: BUILT[name]?.[0] ?? (f.drum ? 'drums' : 'other'), about: BUILT[name]?.[1] ?? name, drum: !!f.drum, from: 'built' };
+  for (const [name, f] of Object.entries(SYNTHS)) out[name] = { group: synthInfo[name]?.group ?? 'synth', about: synthInfo[name]?.about ?? name, drum: !!(f.drum || synthInfo[name]?.group === 'drums'), from: 'synth' };
+  for (const [name, x] of Object.entries(SAMPLED)) out[name] = { group: x.group, about: x.about, drum: !!x.drum, from: 'sample' };
+  return out;
+}
+function player(name) {
+  if (Object.hasOwn(SAMPLED, name)) {
+    return { f: sample(name), drum: !!SAMPLED[name].drum, bass: SAMPLED[name].group === 'bass' || SAMPLED[name].kind === 'bass', level: SAMPLE_LEVEL[name] ?? (SAMPLED[name].drum ? -18 : -20), send: SAMPLE_SEND[name] ?? 1, takes: true };
+  }
+  if (Object.hasOwn(SYNTHS, name)) { const f = SYNTHS[name], group = synthInfo[name]?.group; return { f, drum: !!(f.drum || group === 'drums'), bass: group === 'bass', level: SYNTH_LEVEL[name] ?? -20, send: SEND[name] ?? (group === 'bass' || group === 'drums' ? 0.3 : 1) }; }
+  if (Object.hasOwn(INSTRUMENTS, name)) return { f: INSTRUMENTS[name], drum: !!INSTRUMENTS[name].drum, bass: BUILT[name]?.[0] === 'bass', level: LEVEL[name] ?? -20, send: SEND[name] ?? 1, built: true };
+  return null;
+}
+const distance = (a, b) => { let row = Array.from({ length: b.length + 1 }, (_, i) => i); for (let i = 1; i <= a.length; i++) { const next = [i]; for (let j = 1; j <= b.length; j++) next[j] = Math.min(next[j - 1] + 1, row[j] + 1, row[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); row = next; } return row[b.length]; };
+const meant = (word, list) => { const best = list.map((x) => [distance(word.toLowerCase(), x.toLowerCase()), x]).sort((a, b) => a[0] - b[0])[0]; return best && best[0] <= 2 ? `. Did you mean "${best[1]}"?` : ''; };
+
+// ---------- where in the agent's file a pattern is written ----------
+const readFile = globalThis.process?.getBuiltinModule?.('node:fs')?.readFileSync;
+let readSource = null;
+/** For a studio or bundler: f(url) -> the text of that file as the agent wrote it, or null. */
+export const setSourceReader = (f) => { readSource = f; };
+function sourceOf(url) {
+  try {
+    const given = readSource?.(url); if (typeof given === 'string') return given;
+    if (url.startsWith('file:')) return readFile ? readFile(new URL(url), 'utf8') : null;
+    if (globalThis.XMLHttpRequest && globalThis.WorkerGlobalScope) { const x = new globalThis.XMLHttpRequest(); x.open('GET', url, false); x.send(); return x.status === 200 ? x.responseText : null; }
+  } catch { /* no source, no highlighting */ }
+  return null;
+}
+const SELF = import.meta.url;
+function whereCalled(stack) {
+  for (const line of String(stack).split('\n')) {
+    const m = /((?:file|https?|blob|data):.*?):(\d+):(\d+)\)?\s*$/.exec(line); if (!m || m[1] === SELF) continue;
+    return { url: m[1], line: +m[2], column: +m[3] };
+  }
+  return null;
+}
+function findPattern(at, pattern, cache) {
+  if (!at) return null;
+  if (!cache.has(at.url)) cache.set(at.url, sourceOf(at.url));
+  const text = cache.get(at.url); if (!text) return null;
+  let line = 0; for (let n = 1; n < at.line; n++) { line = text.indexOf('\n', line) + 1; if (!line) return null; }
+  for (const from of [line + at.column - 1, line]) {
+    let best = -1;
+    for (const q of ["'", '"', '`']) { const i = text.indexOf(q + pattern + q, from); if (i >= 0 && (best < 0 || i < best)) best = i; }
+    if (best >= 0) return best + 1;
+  }
+  return null;
+}
+
+// ---------- reading the words of a pattern for one part ----------
+const HIT = { X: 1, x: 0.75, o: 0.42, g: 0.2 };
+const NOTE_WORD = /^([A-G])([#b]?)(-1|[0-68])?$/; // C7, C9 and C13 are chords; C, C4 and C5 are notes
+const isChord = (w) => { const q = /^[A-G][#b]?(.*?)(\/[A-G][#b]?)?$/.exec(w); return !!q && (Object.hasOwn(CHORD, q[1]) || Object.hasOwn(CHORD, `${q[1]}${q[2] ?? ''}`)); };
+function instrumentSpec(value) {
+  const match = /^(.*):(\d+)$/.exec(value);
+  return match ? { name: match[1], take: Number(match[2]) } : { name: value };
+}
+
+function meaning(word, { drum, kit, chordal, names }) {
+  if (drum) {
+    if (Object.hasOwn(HIT, word) && !kit) return { kind: 'hit', vel: HIT[word] };
+    if (/^[1-9]$/.test(word) && !kit) return { kind: 'hit', vel: +word / 10 };
+    const { name, take } = instrumentSpec(word);
+    const p = player(name) || names(name);
+    if (p) return { kind: 'hit', vel: 0.75, inst: name, take };
+    return kit ? `"${word}" is not a drum or sound I know. In j.play('drums', ...) write names: ${Object.entries(instruments()).filter(([, x]) => x.drum).map(([n]) => n).join(' ')}` : `"${word}" is not a hit. A drum pattern takes x (normal), X (loud), o (quiet), g (ghost), 1 to 9 (force), ~ (rest), or a drum name`;
+  }
+  const n = NOTE_WORD.exec(word);
+  if (n && !(chordal && n[3] === undefined)) return { kind: 'note', midi: readNote(`${n[1]}${n[2]}${n[3] ?? 4}`) };
+  const d = /^([b#]?)(\d{1,2})$/.exec(word);
+  if (d && +d[2] >= 1 && +d[2] <= 15) return { kind: 'degree', n: +d[2], accidental: d[1] === 'b' ? -1 : d[1] === '#' ? 1 : 0 };
+  if (/^[A-G]/.test(word) && isChord(word)) return { kind: 'chord', name: word };
+  if (ROMAN.test(word)) { try { roman(word, 'C major'); } catch (e) { return e.message; } return { kind: 'roman', name: word }; }
+  if (Object.hasOwn(HIT, word)) return `"${word}" is a drum hit, and this is not a drum. Write notes (C4 Bb3), chords (Gm9), degrees (1 b3 5) or roman numerals (ii V I); give the rhythm with .hits('x ~ x')`;
+  return `"${word}" is not a note, chord or degree. Write notes like C4 or Bb3, chords like Gm9 or C/E (endings: ${Object.keys(CHORD).filter(Boolean).join(' ')}), degrees 1 to 15 with b or #, or roman numerals like ii V I`;
+}
+
+// ---------- numbers that may move ----------
+const KNOBS = { // name: [low, high]
+  force: [0, 1], gain: [-60, 24], pan: [-1, 1], width: [0, 3], attack: [0, 4], decay: [0.005, 30], sustain: [0, 1], release: [0, 10], length: [0, 2],
+  lowpass: [20, 20000], highpass: [20, 20000], bandpass: [20, 20000], q: [0.1, 30], drive: [0, 20], crush: [1, 16], fm: [0, 20], detune: [0, 100], vibrato: [0, 1], tremolo: [0, 1], glide: [0, 2], wah: [0, 1], phaser: [0, 1], chorus: [0, 1], stutter: [1, 32], room: [0, 2], rate: [0.01, 40],
+};
+function value(where, v, [lo, hi] = [-1e6, 1e6], seed = 0) { // a number, a signal or pattern text -> t => number
+  const check = (x) => { if (!(x >= lo && x <= hi)) throw new Error(`${where} goes from ${lo} to ${hi}, got ${x}`); return x; };
+  if (typeof v === 'number') { check(v); return () => v; }
+  if (v instanceof Signal) {
+    if (v.ranged) { check(v.o.lo); check(v.o.hi); return (t) => v.at(t, seed); }
+    if (lo === -1 && hi === 1) return (t) => 2 * v.at(t, seed) - 1; // a bare wave sweeps the whole of pan
+    if (lo === 0 && hi <= 3) return (t) => v.at(t, seed);
+    throw new Error(`${where}: give the signal a range, like sine.range(${lo > 0 ? lo : 1}, ${Math.min(hi, 2000)})`);
+  }
+  if (typeof v === 'string') {
+    const tree = parse(v), seen = new Map();
+    for (const a of atoms(tree)) { const x = Number(a.value); if (!(x >= lo && x <= hi)) throw patternError(v, a.s, `${where} takes numbers from ${lo} to ${hi}, got "${a.value}"`); }
+    const get = held((c) => cycleOf(tree, c, seed));
+    const steps = (c) => { let s = seen.get(c); if (!s) seen.set(c, (s = get(c).sort((a, b) => a.b.cmp(b.b)).map((h) => [h.b.value, +h.w.value]))); return s; };
+    return (t) => { for (let c = Math.floor(t + 1e-9), back = 0; back < 16; back++, c--) { const x = steps(c).findLast((y) => y[0] <= t + 1e-9); if (x) return x[1]; } return +atoms(tree)[0].value; };
+  }
+  throw new Error(`${where} takes a number, a signal like sine.range(a, b), or pattern text like '<1 2>', got ${v === null ? 'null' : typeof v}`);
+}
+
+// ---------- tempo ----------
+function tempoMap(start, changes, meter) {
+  const segs = [{ x: 0, s: 0, bpm: start, k: 0 }], beatSecs = 60 * meter;
+  const inside = (g, x) => (g.k ? (beatSecs / g.k) * Math.log((g.bpm + g.k * (x - g.x)) / g.bpm) : ((x - g.x) * beatSecs) / g.bpm);
+  const add = (x, bpm, k) => { const g = segs.at(-1), s = g.s + inside(g, x); if (x <= g.x) segs.pop(); segs.push({ x, s, bpm, k }); };
+  let now = start;
+  for (const c of [...changes].sort((a, b) => a.at - b.at)) {
+    if (c.over > 0) { add(c.at, now, (c.bpm - now) / c.over); add(c.at + c.over, c.bpm, 0); } else add(c.at, c.bpm, 0);
+    now = c.bpm;
+  }
+  const last = (key, v) => { for (let i = segs.length - 1; i > 0; i--) if (segs[i][key] <= v) return segs[i]; return segs[0]; };
+  return {
+    timeOf: (bar) => { const g = last('x', bar); return g.s + inside(g, bar); },
+    barOf: (secs) => { const g = last('s', secs), d = secs - g.s; return g.x + (g.k ? (g.bpm * (Math.exp((d * g.k) / beatSecs) - 1)) / g.k : (d * g.bpm) / beatSecs); },
+  };
+}
+
+// ---------- voices: each different note is made once ----------
+const VOICES = new WeakMap(); let cached = 0, caches = [];
+function voiceOf(name, p, note, vel, secs, take) {
+  let mine = VOICES.get(p.f); if (!mine) { VOICES.set(p.f, (mine = new Map())); caches.push(mine); }
+  const force = Math.max(1, Math.round(vel * 12)) / 12, size = p.f.long ? secs : p.built && p.drum && name !== 'sweep' ? 0.1 : 1.1 ** Math.round(Math.log(Math.max(0.04, secs)) / Math.log(1.1));
+  const key = `${name} ${note} ${force.toFixed(3)} ${p.f.long ? size : size.toFixed(4)} ${take} ${p.level}`;
+  let v = mine.get(key); if (v) return v;
+  const s = new Sound(rng(hash(key))), hzOf = 440 * 2 ** ((note - 69) / 12);
+  p.f(s, { hz: hzOf, note, secs: size, vel: force, slide: 0, vib: undefined, swell: undefined, ...(p.takes ? { take } : {}) });
+  if (!s.layers.length) throw new Error(`Instrument "${name}" made no sound for note ${note}`);
+  if (s.layers.some((l) => l.t0 < 0)) throw new Error(`Instrument "${name}" has a layer that starts before 0`);
+  const y = bounce(s.layers), base = db(p.level) / Math.sqrt(loudness(y));
+  let n = y.L.length; while (n > 64 && Math.abs(y.L[n - 1]) * base < 2e-5 && Math.abs(y.R[n - 1]) * base < 2e-5) n--;
+  const L = y.L.slice(0, n), R = y.R.slice(0, n), f = Math.min(96, n);
+  for (let i = 0; i < n; i++) { L[i] *= base; R[i] *= base; }
+  for (let i = 0; i < f; i++) { L[n - 1 - i] *= i / f; R[n - 1 - i] *= i / f; }
+  v = { L, R };
+  if ((cached += n) > 3e7) { for (const c of caches) c.clear(); cached = n; }
+  mine.set(key, v);
+  return v;
+}
+
+// ---------- what is done to one voice. Every step is per note, so notes still add up ----------
+function resample({ L, R }, n, at) { // at(i) -> the place in the voice to read for output sample i
+  const l = new Float32Array(n), r = new Float32Array(n), m = L.length - 1;
+  for (let i = 0; i < n; i++) { const p = at(i); if (p < 0 || p >= m) continue; const j = p | 0, f = p - j; l[i] = L[j] + (L[j + 1] - L[j]) * f; r[i] = R[j] + (R[j + 1] - R[j]) * f; }
+  return { L: l, R: r };
+}
+function filter({ L, R }, type, freq, q) { // freq(i) is asked every 32 samples, so a sweep moves inside a held note
+  const k = 1 / q;
+  for (const y of [L, R]) {
+    let a = 0, b = 0, g = 0, h = 0;
+    for (let i = 0; i < y.length; i++) {
+      if (!(i & 31)) { g = Math.tan((Math.PI * clamp(freq(i), 15, 21000)) / SR); h = 1 / (1 + g * (g + k)); }
+      const v = (y[i] - b - (g + k) * a) * h, bp = g * v + a, lp = g * bp + b;
+      a = 2 * bp - a; b = 2 * lp - b;
+      y[i] = type === 0 ? lp : type === 1 ? v : bp * k;
+    }
+  }
+}
+const copy = ({ L, R }, extra = 0) => { const l = new Float32Array(L.length + extra), r = new Float32Array(R.length + extra); l.set(L); r.set(R); return { L: l, R: r }; };
+const TAU = 2 * Math.PI;
+function shape(voice, ev, when) { // when(i) -> the bar (counted like the part's own signals) at output sample i
+  const p = ev.p, onset = when(0), has = (k) => p[k] !== undefined, at = (k, t = onset) => p[k].v(t), rate = (k, d) => (p[k].rate ? p[k].rate(onset) : d);
+  let y = voice, own = false;
+  const mine = (extra = 0) => { if (!own || extra) { y = copy(y, extra); own = true; } return y; };
+  const vib = has('vibrato') ? at('vibrato') : 0, fm = has('fm') ? at('fm') : 0, det = has('detune') ? at('detune') : 0, glide = has('glide') && ev.from !== null ? at('glide') : 0;
+  if (vib || fm || glide) {
+    const vr = vib ? rate('vibrato', 5.3) : 0, hzNote = 440 * 2 ** ((ev.note - 69) / 12), gap = glide ? ev.from - ev.note : 0;
+    let pos = 0, last = 0;
+    const read = new Float64Array(y.L.length);
+    for (let i = 0; i < read.length; i++) {
+      const t = i / SR; let step = 1;
+      if (vib) step *= 2 ** ((vib * 0.6 * Math.sin(TAU * vr * t) * Math.min(1, t / 0.25)) / 12);
+      if (glide && t < glide) step *= 2 ** ((gap * (1 - t / glide) ** 2) / 12);
+      pos += last; last = step;
+      read[i] = fm ? pos + ((fm / (TAU * hzNote)) * SR) * Math.sin(TAU * hzNote * t) : pos;
+    }
+    y = resample(y, read.length, (i) => read[i]); own = true;
+  }
+  if (det) {
+    const up = 2 ** (det / 2400), a = resample(y, y.L.length, (i) => i * up), b = resample(y, y.L.length, (i) => i / up);
+    for (let i = 0; i < a.L.length; i++) { a.L[i] = 0.62 * a.L[i] + 0.45 * b.L[i]; a.R[i] = 0.45 * a.R[i] + 0.62 * b.R[i]; }
+    y = a; own = true;
+  }
+  if (ev.slice) { const [k, n] = ev.slice, size = Math.floor(y.L.length / n), from = k * size; y = { L: y.L.slice(from, from + size), R: y.R.slice(from, from + size) }; own = true; fadeEnds(y); }
+  if (has('stutter')) {
+    const n = Math.round(at('stutter'));
+    if (n > 1) { const size = Math.max(96, Math.floor((ev.secs * SR) / n)), one = { L: y.L.slice(0, size), R: y.R.slice(0, size) }; fadeEnds(one); const l = new Float32Array(size * n), r = new Float32Array(size * n); for (let k = 0; k < n; k++) { l.set(one.L.subarray(0, Math.min(size, one.L.length)), k * size); r.set(one.R.subarray(0, Math.min(size, one.R.length)), k * size); } y = { L: l, R: r }; own = true; }
+  }
+  if (has('attack') || has('decay') || has('sustain') || has('release')) {
+    mine();
+    const a = has('attack') ? at('attack') * SR : 0, s = has('sustain') ? at('sustain') : has('decay') ? 0 : 1, d = (has('decay') ? at('decay') : 0.2) * SR, off = ev.secs * SR, rel = has('release') ? Math.max(48, at('release') * SR) : 0;
+    for (const c of [y.L, y.R]) for (let i = 0; i < c.length; i++) {
+      let g = i < a ? i / a : s + (1 - s) * Math.exp((-3 * (i - a)) / d);
+      if (rel && i > off) g *= Math.max(0, 1 - (i - off) / rel) ** 2;
+      c[i] *= g;
+    }
+  }
+  if (has('drive') && at('drive') > 0) { mine(); const g = 1 + 4 * at('drive'), back = g ** -0.6; for (const c of [y.L, y.R]) for (let i = 0; i < c.length; i++) c[i] = Math.tanh(c[i] * g) * back; }
+  if (has('crush')) { mine(); const step = 2 ** (1 - at('crush')) / 2; for (const c of [y.L, y.R]) for (let i = 0; i < c.length; i++) c[i] = Math.round(c[i] / step) * step; }
+  const q = has('q') ? p.q.v : () => 0.75;
+  for (const [k, type] of [['highpass', 1], ['lowpass', 0], ['bandpass', 2]]) if (has(k)) { mine(); filter(y, type, (i) => p[k].v(when(i)), clamp(q(onset), 0.1, 30)); }
+  if (has('wah') && at('wah') > 0) {
+    mine(); const depth = at('wah'), speed = rate('wah', 2), wet = copy(y);
+    filter(wet, 2, (i) => 350 * 8 ** (0.5 - 0.5 * Math.cos(TAU * speed * (when(i) - 0))), 4);
+    for (const c of ['L', 'R']) for (let i = 0; i < y[c].length; i++) y[c][i] = y[c][i] * (1 - depth) + wet[c][i] * depth * 1.6;
+  }
+  if (has('phaser') && at('phaser') > 0) {
+    mine(); const depth = at('phaser'), speed = rate('phaser', 0.5);
+    for (const c of [y.L, y.R]) { const z = [0, 0, 0, 0]; let a = 0; for (let i = 0; i < c.length; i++) { if (!(i & 31)) { const g = Math.tan((Math.PI * 300 * 10 ** (0.5 - 0.5 * Math.cos(TAU * speed * when(i)))) / SR); a = (g - 1) / (g + 1); } let x = c[i]; for (let s = 0; s < 4; s++) { const out = a * x + z[s]; z[s] = x - a * out; x = out; } c[i] += (x - c[i]) * depth * 0.5; } }
+  }
+  if (has('chorus') && at('chorus') > 0) {
+    const depth = at('chorus'), extra = Math.ceil(0.03 * SR), dry = copy(y, extra);
+    const n = dry.L.length, one = resample(dry, n, (i) => i - SR * (0.014 + 0.004 * Math.sin((TAU * 0.8 * i) / SR))), two = resample(dry, n, (i) => i - SR * (0.021 + 0.005 * Math.sin((TAU * 1.1 * i) / SR + 2)));
+    for (let i = 0; i < n; i++) { dry.L[i] += one.L[i] * 0.7 * depth; dry.R[i] += two.R[i] * 0.7 * depth; dry.L[i] *= 1 - 0.2 * depth; dry.R[i] *= 1 - 0.2 * depth; }
+    y = dry; own = true;
+  }
+  if (has('tremolo') && at('tremolo') > 0) { mine(); const depth = at('tremolo'), speed = rate('tremolo', 5); for (const c of [y.L, y.R]) for (let i = 0; i < c.length; i++) c[i] *= 1 - depth * (0.5 - 0.5 * Math.cos((TAU * speed * i) / SR)); }
+  if (has('width')) {
+    const w = at('width'), extra = w > 1 ? 480 : 0; mine(extra);
+    const { L, R } = y, mid = w > 1 ? Float32Array.from(L, (x, i) => (x + R[i]) / 2) : null;
+    for (let i = 0; i < L.length; i++) { const m = (L[i] + R[i]) / 2; let s = ((L[i] - R[i]) / 2) * w; if (mid && i >= 432) s += mid[i - 432] * (w - 1) * 0.35; L[i] = m + s; R[i] = m - s; }
+  }
+  return y;
+}
+function fadeEnds({ L, R }) { const n = L.length, f = Math.min(144, n >> 1); for (let i = 0; i < f; i++) { L[i] *= i / f; R[i] *= i / f; L[n - 1 - i] *= i / f; R[n - 1 - i] *= i / f; } }
+
+class Grow { // a buffer that gets longer when something lands past its end
+  constructor(n) { this.y = new Float32Array(n); this.used = 0; }
+  room(n) { if (n > this.y.length) { const more = new Float32Array(Math.max(n, this.y.length * 1.5 | 0)); more.set(this.y); this.y = more; } if (n > this.used) this.used = n; return this.y; }
+  out(n) { const out = new Float32Array(n); out.set(this.y.subarray(0, Math.min(n, this.y.length))); return out; }
+}
+
+// ---------- a part and everything that can be chained on it ----------
+const friendly = (target, what) => new Proxy(target, { get(t, k) { if (typeof k !== 'string' || k in t || k === 'then' || k === 'toJSON') return t[k]; const list = [...Object.getOwnPropertyNames(Object.getPrototypeOf(t)).filter((x) => x !== 'constructor'), ...Object.keys(t)].filter((x) => !x.startsWith('_')); throw new Error(`No ${what} "${k}". Use: ${list.join(', ')}${meant(k, list)}`); } });
+const COLORS = ['#ff6b6b', '#ffa94d', '#ffd43b', '#69db7c', '#38d9a9', '#4dabf7', '#748ffc', '#da77f2', '#f783ac', '#a9e34b'];
+
+class Part {
+  constructor(root, pat) { this._root = root; this._pat = pat; }
+  get _seed() { return this._root.seed; }
+  _wrap(f) { const old = this._pat, memo = new Map(); this._pat = (c) => { let v = memo.get(c); if (!v) { if (memo.size > 512) memo.clear(); memo.set(c, (v = f(old, c))); } return v; }; return friendlyOf(this); }
+  _map(f) { return this._wrap((old, c) => old(c).map(f)); }
+  _sub(f, where) {
+    if (typeof f !== 'function') throw new Error(`${where} needs a function of the part, like (p) => p.fast(2)`);
+    const sub = new Part(this._root, this._pat), made = f(friendlyOf(sub));
+    if (!made?._pat) throw new Error(`${where}: the function should return the part, like (p) => p.fast(2)`);
+    return made._pat;
+  }
+  _number(where, v, limits) { const f = value(where, v, limits, this._seed); return (t) => f(t); }
+  _knob(name, v, more) { const f = this._number(`.${name}()`, v, KNOBS[name]); return this._map((h) => ({ ...h, p: { ...h.p, [name]: { v: f, ...more } } })); }
+  _op() { return ++this._root.ops; }
+
+  voice(name) {
+    const { name: inst, take } = instrumentSpec(name);
+    const player = this._root.find(inst);
+    if (!player) throw new Error(`No instrument "${inst}"`);
+    Object.assign(this._root, { inst, player, take, drum: !!player.drum });
+    return friendlyOf(this);
+  }
+  sound(name) { return this.voice(name); }
+  synth(spec) {
+    if (typeof spec === 'string') return this.voice(spec);
+    const fallback = synthMod.makeSynth ? null : this._root.find(spec?.wave) ?? this._root.find('felt');
+    let compiled;
+    const f = (s, n) => (compiled ??= synthMod.makeSynth?.(spec) ?? fallback.f)(s, n);
+    f.long = true;
+    Object.assign(this._root, { inst: 'custom', player: { f, level: -20, send: 1 }, drum: false, take: undefined });
+    return friendlyOf(this);
+  }
+  rhythm(pat) { return this.hits(pat); }
+  cutoff(v) { return this.lowpass(v); }
+  res(v) { return this.q(v); }
+  root(octave = 2) {
+    return this._pitch('.root()', octave, [0, 8], (x) => ({ rootOctave: x }));
+  }
+  anchor(noteName) { this._root.voicing.around = readNote(noteName); return friendlyOf(this); }
+  _branch(pat) { return new Part({ ...this._root, voicing: { ...this._root.voicing } }, pat); }
+  split(fn) {
+    const left = this._pat;
+    const branch = this._branch(left);
+    const right = fn(friendlyOf(branch)) ?? branch;
+    if (!right._pat) throw new Error('.split() needs a part transform');
+    const leftPan = { v: () => -0.75 }, rightPan = { v: () => 0.75 };
+    const rightVoice = right._root.player === this._root.player ? {} : { voice: right._root };
+    return this._wrap((old, c) => [
+      ...old(c).map((h) => ({ ...h, p: { ...h.p, pan: leftPan } })),
+      ...right._pat(c).map((h) => ({ ...h, p: { ...h.p, pan: rightPan }, o: { ...h.o, ...rightVoice } })),
+    ]);
+  }
+  chunk(n, fn) {
+    if (!(Number.isInteger(n) && n > 0 && n <= 64)) throw new Error('.chunk() needs 1 to 64 slices');
+    const old = this._pat;
+    const sliceAt = (c) => ((c % n) + n) % n;
+    const stretched = (c) => {
+      const slice = sliceAt(c), start = new Fr(c).add(new Fr(slice, n)), end = start.add(new Fr(1, n));
+      return old(c).filter((h) => h.b.cmp(end) < 0 && h.e.cmp(start) > 0).map((h) => ({
+        ...h, b: new Fr(c).add((h.b.cmp(start) < 0 ? start : h.b).sub(start).mul(n)),
+        e: new Fr(c).add((h.e.cmp(end) > 0 ? end : h.e).sub(start).mul(n)),
+      }));
+    };
+    const sub = this._branch(stretched);
+    const changed = fn(friendlyOf(sub)) ?? sub;
+    if (!changed._pat) throw new Error('.chunk() needs a part transform');
+    const voice = changed._root.player === this._root.player ? {} : { voice: changed._root };
+    return this._wrap((get, c) => {
+      const start = new Fr(c).add(new Fr(sliceAt(c), n)), end = start.add(new Fr(1, n));
+      const outside = get(c).flatMap((h) => {
+        if (h.e.cmp(start) <= 0 || h.b.cmp(end) >= 0) return [h];
+        return [...(h.b.cmp(start) < 0 ? [{ ...h, e: start }] : []), ...(h.e.cmp(end) > 0 ? [{ ...h, b: end }] : [])];
+      });
+      const inside = changed._pat(c).map((h) => ({ ...h, b: start.add(h.b.sub(c).div(n)), e: start.add(h.e.sub(c).div(n)), o: { ...h.o, ...voice } }));
+      return [...outside, ...inside];
+    });
+  }
+  label(text) { this._root.label = String(text); return friendlyOf(this); }
+  show(mode = 'punchcard', opts = {}) { this._root.viz = { mode, ...opts }; return friendlyOf(this); }
+  hide() { this._root.viz = null; return friendlyOf(this); }
+
+  // ----- time -----
+  fast(n) { const f = this._number('.fast()', n, [1 / 64, 64]); return this._wrap((old, c) => fastCycle(old, Fr.of(f(c)), c)); }
+  slow(n) { const f = this._number('.slow()', n, [1 / 64, 64]); return this._wrap((old, c) => fastCycle(old, new Fr(1).div(Fr.of(f(c))), c)); }
+  rev() { return this._wrap((old, c) => old(c).map((h) => { const b = new Fr(2 * c + 1).sub(h.e); return { ...h, b: b.cmp(c) < 0 ? new Fr(c) : b, e: new Fr(2 * c + 1).sub(h.b) }; }).sort((a, b) => a.b.cmp(b.b))); }
+  every(n, f) {
+    if (!(Number.isInteger(n) && n >= 1)) throw new Error(`.every(n, f): n is a whole number of bars from 1, got ${n}`);
+    const other = this._sub(f, '.every(n, f)');
+    return this._wrap((old, c) => (((c % n) + n) % n === n - 1 ? other(c) : old(c)));
+  }
+  sometimes(p, f) {
+    const odds = this._number('.sometimes() chance', p, [0, 1]), other = this._sub(f, '.sometimes(p, f)'), op = this._op(), seed = this._seed;
+    return this._wrap((old, c) => {
+      const base = old(c), changed = other(c), starts = base.map((h) => h.b).sort((a, b) => a.cmp(b)).filter((b, i, a) => !i || !b.eq(a[i - 1])), out = [];
+      starts.forEach((b, i) => {
+        if (chance(seed, 'some', op, b) < odds(b.value)) out.push(...changed.filter((h) => (!i || h.b.cmp(b) >= 0) && h.b.cmp(starts[i + 1] ?? c + 1) < 0));
+        else out.push(...base.filter((h) => h.b.eq(b)));
+      });
+      return out;
+    });
+  }
+  _shifted(get, d) { return (c) => { const first = new Fr(c).sub(d).floor(), out = []; for (let n = first; n <= first + 1; n++) for (const h of get(n)) { const b = h.b.add(d); if (b.cmp(c) >= 0 && b.cmp(c + 1) < 0) out.push({ ...h, b, e: h.e.add(d) }); } return out; }; }
+  _time(where, t) { if (!(Number.isFinite(t) && t >= 0 && t <= 16)) throw new Error(`${where} takes a time in bars from 0 to 16, like 1/8, got ${t}`); return Fr.of(t); }
+  off(t, f) { const d = this._time('.off(time, f)', t), other = this._shifted(this._sub(f, '.off(time, f)'), d); return this._wrap((old, c) => [...old(c), ...other(c)].sort((a, b) => a.b.cmp(b.b))); }
+  late(t) { const d = this._time('.late()', t), old = this._pat; this._pat = this._shifted(old, d); return friendlyOf(this); }
+  early(t) { const d = this._time('.early()', t), old = this._pat; this._pat = this._shifted(old, new Fr(0).sub(d)); return friendlyOf(this); }
+  _split(n, extra) { return this._wrap((old, c) => old(c).flatMap((h) => { const k = Math.round(n(h.b.value)), size = h.e.sub(h.b).div(k); return Array.from({ length: k }, (_, i) => ({ ...h, b: h.b.add(size.mul(i)), e: h.b.add(size.mul(i + 1)), ...extra?.(i, k, h) })).filter((x) => x.b.cmp(c + 1) < 0); })); }
+  ply(n) { return this._split(this._number('.ply()', n, [1, 64])); }
+  chop(n) { return this._split(this._number('.chop()', n, [1, 64]), (i, k, h) => ({ o: { ...h.o, slice: [i, k], whole: h.e.sub(h.b) } })); }
+  _rhythm(where, text) {
+    if (typeof text !== 'string') throw new Error(`${where} needs pattern text, like 'x ~ ~ x ~ ~ x ~'`);
+    const tree = parse(text);
+    const vel = new Map(atoms(tree).map((a) => { const v = HIT[a.value] ?? (/^[1-9]$/.test(a.value) ? +a.value / 10 : a.value === '0' ? 0 : null); if (v === null) throw patternError(text, a.s, `"${a.value}" is not a rhythm step. Use x (normal), X (loud), o (quiet), g (ghost), 1 to 9 (force), ~ (rest), - (hold)`); return [a, v]; }));
+    const get = held((c) => cycleOf(tree, c, hash(`${this._seed} ${text}`)));
+    this._root.periods.push(period(tree));
+    return (c) => get(c).filter((r) => vel.get(r.w) > 0).map((r) => ({ ...r, vel: vel.get(r.w) }));
+  }
+  _struct(rhythm, strength) {
+    return this._wrap((old, c) => rhythm(c).flatMap((r) => [...old(c - 1), ...old(c)].filter((h) => h.b.cmp(r.b) <= 0 && h.e.cmp(r.b) > 0).map((h) => ({ ...h, b: r.b, e: r.e, o: strength ? { ...h.o, vel: r.vel } : h.o }))));
+  }
+  hits(text) { return this._struct(this._rhythm('.hits()', text), true); }
+  struct(text) { return this._struct(this._rhythm('.struct()', text), true); }
+  mask(text) { const m = this._rhythm('.mask()', text); return this._wrap((old, c) => { const on = m(c); return old(c).filter((h) => on.some((r) => r.b.cmp(h.b) <= 0 && r.e.cmp(h.b) > 0)); }); }
+  euclid(k, n, turn = 0) {
+    if (!(Number.isInteger(k) && Number.isInteger(n) && Number.isInteger(turn) && n >= 1 && n <= 128 && k >= 0 && k <= n)) throw new Error(`.euclid(hits, steps, turn) takes whole numbers with hits from 0 to steps, got ${k}, ${n}, ${turn}`);
+    const on = euclid(k, n, turn);
+    return this._struct((c) => on.flatMap((x, i) => (x ? [{ b: new Fr(c * n + i, n), e: new Fr(c * n + i + 1, n), vel: HIT.x }] : [])), false);
+  }
+  swing(amount = 0.58, on = 8) {
+    if (!(amount >= 0.4 && amount <= 0.8) || ![8, 16].includes(on)) throw new Error(`.swing(amount, on): amount goes from 0.4 to 0.8 (0.5 is straight) and on is 8 or 16, got ${amount}, ${on}`);
+    return this._map((h) => ({ ...h, o: { ...h.o, swing: [amount, on] } }));
+  }
+  bars(from, to = Infinity) {
+    if (!(from >= 0 && to > from)) throw new Error(`.bars(from, to): bar numbers from 0, with to after from, got ${from}, ${to}`);
+    return this._wrap((old, c) => (c >= from && c < to ? old(c) : []));
+  }
+
+  // ----- pitch -----
+  _pitch(where, v, limits, set) { const f = this._number(where, v, limits); return this._map((h) => ({ ...h, o: { ...h.o, ...set(Math.round(f(h.b.value)), h.o) } })); }
+  add(n) { return this._pitch('.add()', n, [-48, 48], (x, o) => ({ add: (o.add || 0) + x })); }
+  transpose(n) { return this._pitch('.transpose()', n, [-48, 48], (x, o) => ({ trans: (o.trans || 0) + x })); }
+  octave(n) { return this._pitch('.octave()', n, [0, 8], (x) => ({ oct: x })); }
+  invert(n = 1) { return this._pitch('.invert()', n, [-6, 6], (x, o) => ({ inv: (o.inv || 0) + x })); }
+  scale(name) {
+    let key; try { key = keyOf(name); } catch { key = keyOf(`C ${name}`); key = { ...key, anyTonic: true }; } // 'minor pentatonic' keeps the song's key note
+    return this._map((h) => ({ ...h, o: { ...h.o, scale: key } }));
+  }
+  arp(mode = 'up') {
+    const MODES = ['up', 'down', 'updown', 'random'], op = this._op(), seed = this._seed;
+    let tree = null;
+    if (!MODES.includes(mode)) {
+      if (typeof mode !== 'string' || !/[\d<[]/.test(mode)) throw new Error(`.arp() takes ${MODES.map((x) => `'${x}'`).join(', ')} or a pattern of places in the chord like '0 2 1 2', got ${JSON.stringify(mode)}`);
+      tree = parse(mode); for (const a of atoms(tree)) if (!/^\d{1,2}$/.test(a.value)) throw patternError(mode, a.s, `.arp() takes places in the chord from 0, got "${a.value}"`);
+    }
+    const size = this._root.voices;
+    return this._wrap((old, c) => {
+      const groups = new Map(); for (const h of old(c)) { const k = `${h.b} ${h.e}`; (groups.get(k) || groups.set(k, []).get(k)).push(h); }
+      return [...groups.values()].flatMap((g) => {
+        const chordal = g.length === 1 && (g[0].w.kind === 'chord' || g[0].w.kind === 'roman'), count = chordal ? size : g.length;
+        if (count < 2) return g;
+        const up = Array.from({ length: count }, (_, i) => i), at = (i) => (chordal ? { ...g[0], o: { ...g[0].o, pick: i } } : { ...g[i % count], o: { ...g[i % count].o, add: (g[i % count].o.add || 0) } });
+        const { b, e } = g[0];
+        if (tree) return cycleOf(tree, c, seed).filter((s) => s.b.cmp(b) >= 0 && s.b.cmp(e) < 0).map((s) => ({ ...at(+s.w.value), b: s.b, e: s.e.cmp(e) > 0 ? e : s.e }));
+        const order = mode === 'up' ? up : mode === 'down' ? [...up].reverse() : mode === 'updown' ? [...up, ...up.slice(1, -1).reverse()] : up.map((i) => Math.floor(chance(seed, 'arp', op, b, i) * count));
+        const step = e.sub(b).div(order.length);
+        return order.map((i, k) => ({ ...at(i), b: b.add(step.mul(k)), e: b.add(step.mul(k + 1)) }));
+      }).sort((a, b) => a.b.cmp(b.b));
+    });
+  }
+
+  // ----- sound -----
+  force(v) { return this._knob('force', v); }
+  gain(v) { return this._knob('gain', v); }
+  pan(v) { return this._knob('pan', v); }
+  width(v) { return this._knob('width', v); }
+  attack(v) { return this._knob('attack', v); }
+  decay(v) { return this._knob('decay', v); }
+  sustain(v) { return this._knob('sustain', v); }
+  release(v) { return this._knob('release', v); }
+  length(v) { return this._knob('length', v); }
+  lowpass(v) { return this._knob('lowpass', v); }
+  highpass(v) { return this._knob('highpass', v); }
+  bandpass(v) { return this._knob('bandpass', v); }
+  q(v) { return this._knob('q', v); }
+  drive(v) { return this._knob('drive', v); }
+  crush(bits) { return this._knob('crush', bits); }
+  fm(v) { return this._knob('fm', v); }
+  detune(cents) { return this._knob('detune', cents); }
+  _rated(name, v, rate) { return this._knob(name, v, rate === undefined ? {} : { rate: this._number(`.${name}() rate`, rate, KNOBS.rate) }); }
+  vibrato(depth = 0.4, hz) { return this._rated('vibrato', depth, hz); }
+  tremolo(depth = 0.5, hz) { return this._rated('tremolo', depth, hz); }
+  wah(depth = 0.7, perBar) { return this._rated('wah', depth, perBar); }
+  phaser(depth = 0.7, perBar) { return this._rated('phaser', depth, perBar); }
+  chorus(v = 0.5) { return this._knob('chorus', v); }
+  glide(seconds = 0.08) { return this._knob('glide', seconds); }
+  stutter(n = 4) { return this._knob('stutter', n); }
+  room(v = 0.3) { return this._knob('room', v); }
+  echo(times = 3, bars = 3 / 16, feedback = 0.5) {
+    if (!(Number.isInteger(times) && times >= 0 && times <= 32)) throw new Error(`.echo(times, bars, feedback): times is a whole number from 0 to 32, got ${times}`);
+    if (!(bars > 0 && bars <= 4) || !(feedback >= 0 && feedback <= 1)) throw new Error(`.echo(times, bars, feedback): bars is above 0 up to 4 (3/16 is a dotted eighth) and feedback is 0 to 1, got ${bars}, ${feedback}`);
+    return this._map((h) => ({ ...h, p: { ...h.p, echo: { times, bars, feedback } } }));
+  }
+  duck(targets, depth = 0.5, { release = 0.18 } = {}) {
+    const list = [targets].flat();
+    if (!list.length || !list.every((x) => typeof x === 'string')) throw new Error(`.duck(['grand', 'pad'], depth): name the parts that should dip, got ${JSON.stringify(targets)}`);
+    if (!(depth >= 0 && depth <= 1) || !(release >= 0.02 && release <= 2)) throw new Error(`.duck(targets, depth, { release }): depth is 0 to 1 and release 0.02 to 2 seconds, got ${depth}, ${release}`);
+    for (const t of list) this._root.targets.add(t);
+    this._root.ducks = true;
+    return this._map((h) => ({ ...h, p: { ...h.p, duck: { targets: list, depth, release } } }));
+  }
+  mute(on = true) { this._root.mute = !!on; return friendlyOf(this); }
+  solo(on = true) { this._root.solo = !!on; return friendlyOf(this); }
+  color(css) { if (typeof css !== 'string') throw new Error(`.color() takes a CSS colour as text, like '#4dabf7', got ${css}`); this._root.color = css; return friendlyOf(this); }
+  name(text) { if (typeof text !== 'string' || !text) throw new Error('.name() takes a text'); this._root.name = text; return friendlyOf(this); }
+}
+const PROXIES = new WeakMap();
+const friendlyOf = (part) => { let p = PROXIES.get(part); if (!p) PROXIES.set(part, (p = friendly(part, 'method on a part'))); return p; };
+
+// ---------- jam ----------
+const OPTIONS = ['name', 'bpm', 'key', 'swing', 'swingOn', 'bars', 'meter', 'seed', 'room', 'level', 'human', 'loop', 'end'];
+const range = (where, v, lo, hi) => { if (!(typeof v === 'number' && v >= lo && v <= hi)) throw new Error(`${where} goes from ${lo} to ${hi}, got ${v}`); return v; };
+
+export function jam(options = {}, code) {
+  checkOptions('jam()', options, OPTIONS);
+  if (typeof code !== 'function') throw new Error("jam() is written jam({ bpm: 92, key: 'G dorian' }, (j) => { j.play('keys', '<Gm9 C13>'); j.play('kick', 'x*4') })");
+  const { name = 'jam', bpm = 100, key = 'C major', swing = 0.5, swingOn = 8, bars: asked, meter = 4, seed = 1, room = 0.12, level = -16, human = 0.3, end = false } = options, where = `jam "${name}"`;
+  const loop = options.loop ?? !end;
+  range(`${where}: bpm`, bpm, 20, 400); range(`${where}: swing (0.5 is straight)`, swing, 0.4, 0.8); range(`${where}: room`, room, 0, 2); range(`${where}: level`, level, -40, -6); range(`${where}: human`, human, 0, 1);
+  if (![8, 16].includes(swingOn)) throw new Error(`${where}: swingOn is 8 or 16, got ${swingOn}`);
+  if (!Number.isInteger(meter) || meter < 2 || meter > 12) throw new Error(`${where}: meter is the beats in a bar, 2 to 12, got ${meter}`);
+  if (asked !== undefined && !(Number.isInteger(asked) && asked > 0 && asked <= 1000)) throw new Error(`${where}: bars is a whole number from 1 to 1000, got ${asked}`);
+  const seedNo = typeof seed === 'number' ? seed >>> 0 : hash(seed), keys = [{ at: 0, key: keyOf(key) }], tempos = [], sections = [], roots = [], own = new Map(), sources = new Map();
+  let section = null, next = 0;
+
+  const names = () => [...own.keys(), ...Object.keys(instruments())];
+  const find = (inst) => own.get(inst) ?? player(inst);
+  const api = {
+    /** j.play('grand', '<Gm9 C13>', { voices: 4, around: 'D4', open: true, root: true }) */
+    play: (voice, pattern, opts = {}) => {
+      const { name: inst, take } = instrumentSpec(voice);
+      const at = whereCalled(new Error().stack), kit = inst === 'drums' || inst === 'kit', p = kit ? { drum: true } : find(inst);
+      if (!p) {
+        throw new Error(`No instrument "${inst}"${meant(String(inst), names())}. Use: ${names().join(', ')}, or 'drums' with drum names in the pattern`);
+      }
+      checkOptions(`j.play('${inst}')`, opts, ['voices', 'around', 'open', 'root', 'source', 'id', 'patternKind']);
+      const { voices = p.bass ? 1 : 4, around = 'D4', open = false, root: withRoot = false } = opts;
+      if (!(Number.isInteger(voices) && voices >= 1 && voices <= 6)) throw new Error(`j.play('${inst}'): voices is 1 to 6, got ${voices}`);
+      const tree = parse(pattern), words = atoms(tree);
+      const parseDrum = opts.patternKind ? opts.patternKind === 'drum' : p.drum;
+      const chordal = opts.patternKind === 'chord' || (!parseDrum && words.some((a) => !NOTE_WORD.test(a.value) && isChord(a.value)));
+      const read = new Map(words.map((a) => { const m = meaning(a.value, { drum: parseDrum, kit, chordal, names: (w) => own.get(w) }); if (typeof m === 'string') throw patternError(pattern, a.s, m); return [a, { ...m, s: a.s, e: a.e, token: a.value }]; }));
+      const n = roots.filter((r) => r.inst === inst).length + 1, id = opts.id ?? (n > 1 ? `${inst}-${n}` : inst), partSeed = hash(`${seedNo} ${roots.length} ${inst}`);
+      const leaf = held((c) => cycleOf(tree, c, partSeed).map((h) => (h.w.hold ? h : { ...h, w: read.get(h.w), vc: c, p: {}, o: {} })));
+      const root = { id, name: id, label: null, viz: null, inst, player: p, find, take, kit, drum: !!p.drum, color: COLORS[roots.length % COLORS.length], mute: false, solo: false, seed: partSeed, ops: 0, voices: Math.max(2, voices), voicing: { around: readNote(around), voices: Math.max(2, voices), open, root: withRoot }, bass: voices === 1, chords: words.some((a) => ['chord', 'roman'].includes(read.get(a).kind)), leaf, section, src: Object.hasOwn(opts, 'source') ? opts.source : findPattern(at, pattern, sources), targets: new Set(), ducks: false, periods: [period(tree)], led: [], events: new Map(), index: roots.length };
+      root.part = new Part(root, leaf);
+      roots.push(root);
+      return friendlyOf(root.part);
+    },
+    /** j.instrument('zap', (s, n) => { s.tone(n.hz, n.secs).fade() }, { drum: false, level: -20 }) */
+    instrument: (n, f, { drum = false, level: lvl = -20, send = 1 } = {}) => {
+      if (typeof n !== 'string' || typeof f !== 'function') throw new Error(`j.instrument('name', (s, n) => { ... }) needs a name and a function that plays one note`);
+      own.set(n, { f, drum, level: lvl, send });
+    },
+    section: (title, o, f) => {
+      if (typeof title !== 'string' || typeof f !== 'function') throw new Error("j.section is written j.section('verse', { bars: 8 }, (j) => { ... })");
+      checkOptions(`j.section("${title}")`, o, ['bars', 'from']);
+      if (!(Number.isInteger(o?.bars) && o.bars > 0)) throw new Error(`j.section("${title}") needs { bars: how many }`);
+      if (section) throw new Error(`j.section("${title}") is inside "${section.name}". Close that one first`);
+      section = { name: title, from: o.from ?? next, bars: o.bars }; sections.push(section);
+      try { f(j); } finally { next = section.from + section.bars; section = null; }
+    },
+    key: (k, { at = section?.from ?? 0 } = {}) => { range('j.key(name, { at }): at (a bar, from 0)', at, 0, 10000); keys.push({ at, key: keyOf(k) }); },
+    bpm: (v, { at = section?.from ?? 0, over = 0 } = {}) => { range('j.bpm(value): bpm', v, 20, 400); range('j.bpm(value, { at }): at (a bar, from 0)', at, 0, 10000); range('j.bpm(value, { over }): over (bars)', over, 0, 1000); tempos.push({ at, bpm: v, over }); },
+    tempo: (v, o) => api.bpm(v, o),
+  };
+  const j = friendly(api, 'j method');
+  code(j);
+  if (!roots.length) throw new Error(`${where}: no parts. Write j.play('keys', '<Gm9 C13>') or j.play('kick', 'x*4')`);
+  for (const r of roots) for (const t of r.targets) if (!roots.some((x) => x !== r && [x.id, x.inst, x.name].includes(t))) throw new Error(`.duck(): no part called "${t}". The parts are: ${roots.map((x) => x.name).join(', ')}`);
+
+  // ---------- time, key, form ----------
+  const total = asked ?? (sections.length ? Math.max(...sections.map((s) => s.from + s.bars)) : Math.min(64, Math.max(1, ...roots.flatMap((r) => r.periods))));
+  const { timeOf, barOf } = tempoMap(bpm, tempos, meter);
+  keys.sort((a, b) => a.at - b.at);
+  const wrap = (c) => (sections.length || loop ? ((c % total) + total) % total : c);
+  const keyAt = (bar) => keys.findLast((k) => k.at <= bar + 1e-9)?.key ?? keys[0].key;
+  const local = (root, C) => { // -> [the part's own cycle number, how far that is from the song's] or null when the part is silent
+    const s = root.section; if (!s) return [C, 0];
+    const m = wrap(C); return m >= s.from && m < s.from + s.bars ? [m - s.from, C - (m - s.from)] : null;
+  };
+
+  // ---------- chords ----------
+  const chordNames = (w, bar) => (w.kind === 'roman' ? roman(w.name, keyAt(bar)) : w.name);
+  const chordHaps = (root, c) => root.leaf(c).filter((h) => h.w.kind === 'chord' || h.w.kind === 'roman').sort((a, b) => a.b.cmp(b.b));
+  function voiced(root, c, name) { // voice leading: each chord sits close to the one before, worked out from bar 0 so it never depends on the window
+    const to = Math.max(0, Math.min(c, 2048)), start = root.section?.from ?? 0;
+    while (root.led.length <= to) {
+      const n = root.led.length; let last = root.led.at(-1)?.last ?? null, lastName = root.led.at(-1)?.name ?? null;
+      const map = new Map();
+      for (const h of chordHaps(root, n)) {
+        const nm = chordNames(h.w, wrap(start + n));
+        if (nm !== lastName) { last = voicing(readChord(nm), root.voicing.root && last ? last.slice(1) : last, root.voicing); lastName = nm; }
+        map.set(nm, last);
+      }
+      root.led.push({ last, name: lastName, map });
+    }
+    return root.led[to].map.get(name) ?? voicing(readChord(name), null, root.voicing);
+  }
+  const shiftName = (name, semis) => (semis ? name.replace(/[A-G][#b]?/g, (x) => NAMES[(((readNote(`${x}4`) + semis) % 12) + 12) % 12]) : name);
+  function chordAt(bar) {
+    for (const root of roots) {
+      if (!root.chords) continue;
+      const where = local(root, Math.floor(bar + 1e-9)); if (!where) continue;
+      const [c, off] = where, x = bar - off;
+      for (let n = c; n >= Math.max(0, c - 3); n--) {
+        const h = chordHaps(root, n).findLast((y) => y.b.value <= x + 1e-9);
+        if (!h) continue;
+        if (h.e.value <= x + 1e-9) break;
+        const o = root.part._pat(c)[0]?.o;
+        return shiftName(chordNames(h.w, wrap(Math.floor(bar + 1e-9))), (o?.add || 0) + (o?.trans || 0));
+      }
+    }
+    return null;
+  }
+
+  // ---------- events ----------
+  const swung = (x, [amount, on]) => { // x in bars
+    if (amount === 0.5) return x;
+    const unit = (on === 16 ? 0.5 : 1) / meter, u = x / unit, w = Math.floor(u + 1e-7), f = Math.max(0, u - w);
+    return (w + (f <= 0.5 ? f * 2 * amount : amount + (f - 0.5) * 2 * (1 - amount))) * unit;
+  };
+  function eventsOf(root, C) {
+    const had = root.events.get(C); if (had) return had;
+    const out = [], place = local(root, C);
+    if (place) {
+      const [c, off] = place, haps = [...root.part._pat(c)].sort((a, b) => a.b.cmp(b.b));
+      let count = 0;
+      haps.forEach((h, hi) => {
+        const w = h.w, o = h.o, p = h.p, onset = h.b.value, voice = o.voice ?? root, inst = w.inst ?? voice.inst, pl = w.inst ? find(w.inst) : voice.player, sw = o.swing ?? [swing, swingOn];
+        const bar = off + swung(onset, sw), dur = Math.max(1e-4, off + swung(h.e.value, sw) - bar), t = timeOf(bar), stepSecs = timeOf(bar + dur) - t, songBar = wrap(C) + (bar - C);
+        const knob = (k, d) => (p[k] ? p[k].v(onset) : d);
+        const secs = Math.max(0.02, stepSecs * knob('length', pl.drum || o.slice ? 1 : 0.95));
+        let notes, chordName = null;
+        if (w.kind === 'hit') notes = [60 + (o.add || 0) + (o.trans || 0)];
+        else if (w.kind === 'note') notes = [w.midi + (o.add || 0) + (o.trans || 0) + ((o.oct ?? 4) - 4) * 12];
+        else if (w.kind === 'degree') {
+          let k = keyAt(songBar); if (o.scale) k = o.scale.anyTonic ? { ...o.scale, tonic: k.tonic } : o.scale;
+          const step = w.n + (o.add || 0);
+          notes = [degree(k, step, { octave: o.oct ?? (root.bass ? 2 : 4), accidental: w.accidental }) + (o.trans || 0)];
+        } else {
+          chordName = chordNames(w, songBar);
+          let v;
+          if (o.rootOctave !== undefined) v = [readChord(chordName).root + 12 * (o.rootOctave + 1)];
+          else if (root.bass) v = [readChord(chordName).bass + 36 + ((o.oct ?? 2) - 2) * 12];
+          else v = voiced(root, h.vc, chordName).map((x) => x + ((o.oct ?? 4) - 4) * 12);
+          for (let k = 0; k < Math.abs(o.inv || 0); k++) v = o.inv > 0 ? [...v.slice(1), v[0] + 12] : [v.at(-1) - 12, ...v.slice(0, -1)];
+          v = v.map((x) => x + (o.add || 0) + (o.trans || 0));
+          notes = o.pick === undefined ? v : [v[o.pick % v.length] + 12 * Math.floor(o.pick / v.length)];
+          chordName = shiftName(chordName, (o.add || 0) + (o.trans || 0));
+        }
+        const base = o.vel ?? w.vel ?? 0.75, force = p.force ? (knob('force') * base) / 0.75 : base;
+        const chordNow = chordName ?? chordAt(bar);
+        const src = root.src === null || w.s === undefined ? null : typeof root.src === 'function' ? root.src(w.s, w.e) : [root.src + w.s, root.src + w.e];
+        notes.forEach((note, k) => {
+          const strum = k * 0.007, jitter = (chance(root.seed, 'hand', h.b, note) - 0.5) * 0.16 * human, note_ = clamp(Math.round(note), 0, 127);
+          const mods = {}; for (const key of Object.keys(p)) if (p[key].v) mods[key === 'lowpass' ? 'cutoff' : key] = +p[key].v(onset).toFixed(3); if (p.echo) mods.echo = p.echo.times; if (p.duck) mods.duck = p.duck.depth;
+          const drum = !!pl.drum;
+          out.push({ id: `${root.id}:${C}:${hi}:${k}`, part: root.id, label: root.label ?? root.name, color: root.color, token: (w.take ?? voice.take) !== undefined ? `${inst}:${w.take ?? voice.take}` : w.token, inst, t: t + strum, secs, bar, dur, note: drum && w.kind === 'hit' ? (o.add || o.trans ? note_ : null) : note_, vel: clamp(force * (1 + jitter), 0.02, 1), chord: chordNow, drum, src, mods,
+            midi: note_, p, off, slice: o.slice || null, whole: o.whole ? timeOf(bar + o.whole.value) - t : null, comp: notes.length > 1 ? notes.length ** -0.45 : 1, player: pl, root, take: w.take ?? voice.take ?? (drum ? (C * 2 + count) % 5 : (C + count) % 2), from: null });
+          count++;
+        });
+      });
+      if (out.some((e) => e.p.glide)) { // slide from the note before, even one in the bar before
+        let prev = null; for (let n = Math.max(0, C - 2); n < C; n++) prev = eventsOf(root, n).at(-1)?.midi ?? prev;
+        for (const e of out) { if (e.p.glide) e.from = prev; prev = e.midi; }
+      }
+    }
+    if (root.events.size > 2048) root.events.clear();
+    root.events.set(C, out);
+    return out;
+  }
+  const audible = () => { const solo = roots.some((r) => r.solo); return roots.filter((r) => !r.mute && (!solo || r.solo)); };
+  const window = (list, from, to) => { const out = []; for (const root of list) for (let C = Math.max(0, Math.floor(from)); C < Math.ceil(to); C++) for (const e of eventsOf(root, C)) if (e.bar >= from - 1e-9 && e.bar < to - 1e-9) out.push(e); return out; };
+  const span = (from, to) => { if (!(Number.isFinite(from) && Number.isFinite(to) && from >= 0 && to > from && to - from <= 2000)) throw new Error(`Give bars as (from, to) with 0 <= from < to, got (${from}, ${to})`); };
+  const open = ({ id, part, label, color, token, inst, t, secs, bar, dur, note, vel, chord, drum, src, mods }) => ({ id, part, label, color, token, inst, t, secs, bar, dur, note, vel: +vel.toFixed(3), chord, drum, src, mods });
+  /** The events that start in bars [from, to). Instant: no audio is made. */
+  const query = (from = 0, to = total) => { span(from, to); return window(audible(), from, to).sort((a, b) => a.t - b.t || a.midi - b.midi).map(open); };
+
+  // ---------- audio ----------
+  const trim = db(level + 16 + 2);
+  function place(bus, e) {
+    const pl = e.player, i0 = Math.round(e.t * SR), release = e.p.release ? e.p.release.v(e.bar - e.off) : 0;
+    const length = (e.slice ? e.whole : e.secs) + (pl.f.long ? 0 : release);
+    const raw = voiceOf(e.inst, pl, e.midi, e.vel, length, e.take);
+    const when = (i) => barOf((i0 + i) / SR) - e.off;
+    let y = shape(raw, e, when);
+    if (!e.slice && e.p.length && pl.drum) { const n = Math.min(y.L.length, Math.ceil(e.secs * SR) + 240); y = { L: y.L.slice(0, n), R: y.R.slice(0, n) }; fadeEnds(y); }
+    const echo = e.p.echo, gainAt = e.p.gain?.v, panAt = e.p.pan?.v, roomAt = e.p.room?.v;
+    const moving = !!(gainAt || panAt || roomAt), level0 = trim * e.vel ** 1.25 * e.comp;
+    for (let k = 0; k <= (echo?.times ?? 0); k++) {
+      const start = k ? Math.round(timeOf(e.bar + k * echo.bars) * SR) + (i0 - Math.round(timeOf(e.bar) * SR)) : i0, at = start - bus.origin, n = y.L.length, g0 = level0 * (k ? echo.feedback ** k : 1);
+      if (at < 0 || g0 < 1e-5) continue;
+      const L = bus.L.room(at + n), R = bus.R.room(at + n), SL = bus.SL.room(at + n), SR_ = bus.SR.room(at + n), size = moving ? 64 : n;
+      for (let i = 0; i < n; i += size) {
+        const t = moving ? when(Math.min(i, n - 1)) : 0;
+        const g = gainAt ? g0 * db(gainAt(t)) : g0, pan = panAt ? clamp(panAt(t), -1, 1) : 0, a = ((pan + 1) * Math.PI) / 4, gl = panAt ? g * Math.cos(a) * Math.SQRT2 : g, gr = panAt ? g * Math.sin(a) * Math.SQRT2 : g;
+        const send = (roomAt ? roomAt(t) : room * pl.send) / 0.15, sl = gl * send, sr = gr * send;
+        for (let x = i, z = Math.min(n, i + size); x < z; x++) { const l = y.L[x], r = y.R[x], j = at + x; L[j] += l * gl; R[j] += r * gr; SL[j] += l * sl; SR_[j] += r * sr; }
+      }
+    }
+  }
+  function ducking(from, to, origin, length) { // -> Map of part -> the gain it is turned down to, sample by sample
+    const curves = new Map(), sources = audible().filter((r) => r.ducks); if (!sources.length) return curves;
+    const first = Math.max(0, Math.floor(barOf(Math.max(0, timeOf(from) - 16))) ), last = Math.ceil(barOf((origin + length) / SR));
+    for (const root of sources) for (let C = first; C <= last; C++) for (const e of eventsOf(root, C)) {
+      const d = e.p.duck; if (!d) continue;
+      const start = Math.round(e.t * SR) - origin, rise = 240, fall = d.release * SR, end = Math.min(length, start + rise + Math.ceil(fall * 8));
+      const decay = Math.exp(-1 / fall);
+      if (end <= 0 || start >= length) continue;
+      for (const other of roots) {
+        if (other === root || !d.targets.some((t) => [other.id, other.inst, other.name].includes(t))) continue;
+        let y = curves.get(other); if (!y) curves.set(other, (y = new Float32Array(length).fill(1)));
+        const first = Math.max(0, start), decayStart = start + rise;
+        let tail = Math.exp(-Math.max(0, first - decayStart) / fall);
+        for (let i = first; i < end; i++) {
+          const g = 1 - d.depth * (i < decayStart ? (i - start) / rise : tail);
+          if (g < y[i]) y[i] = g;
+          if (i >= decayStart) tail *= decay;
+        }
+      }
+    }
+    return curves;
+  }
+  const WET = { type: 'room', wet: 0.15 };
+  function wetOf(L, R) { // the room alone, with the rumble taken out. Linear, so parts add up
+    let used = L.length; while (used && L[used - 1] === 0 && R[used - 1] === 0) used--;
+    if (!used) return null;
+    const l = new Float32Array(used + Math.ceil(0.9 * SR)), r = new Float32Array(l.length), a = 1 - Math.exp((-TAU * 170) / SR);
+    for (const [to, from] of [[l, L], [r, R]]) { let lo = 0; for (let i = 0; i < to.length; i++) { const v = i < used ? from[i] : 0; lo += a * (v - lo); to[i] = v - lo; } }
+    const out = reverb({ L: l, R: r }, WET);
+    for (const [y, x] of [[out.L, l], [out.R, r]]) for (let i = 0; i < x.length; i++) y[i] -= x[i];
+    return out;
+  }
+  let recent;
+  // Keep the most recent small window for repeated playback. Returned buffers belong to the caller.
+  const copyWindow = ({ from, seconds, master, parts }) => ({
+    from, seconds, master: copy(master),
+    parts: parts.map((part) => {
+      let L, R;
+      return { id: part.id, get L() { return (L ??= part.L.slice()); }, get R() { return (R ??= part.R.slice()); } };
+    }),
+  });
+  /** Audio of the events that start in bars [from, to), tails included. It begins at timeOf(from). */
+  function renderBars(from = 0, to = total) {
+    span(from, to);
+    const list = audible();
+    if (recent?.from === from && recent.to === to && list.length === recent.list.length &&
+        list.every((root, i) => root === recent.list[i])) return copyWindow(recent.audio);
+    recent = undefined;
+    const origin = Math.round(timeOf(from) * SR), guess = Math.round(timeOf(to) * SR) - origin;
+    const buses = list.map((root) => {
+      const bus = { root, origin, L: new Grow(guess), R: new Grow(guess), SL: new Grow(guess), SR: new Grow(guess) };
+      for (const e of window([root], from, to)) place(bus, e);
+      return bus;
+    });
+    const dry = Math.max(Math.round(timeOf(to) * SR) - origin, ...buses.map((b) => b.L.used)), curves = ducking(from, to, origin, dry);
+    for (const b of buses) { const y = curves.get(b.root); if (y) for (const g of [b.L, b.R, b.SL, b.SR]) for (let i = 0; i < Math.min(g.used, y.length); i++) g.y[i] *= y[i]; }
+    const sum = (key) => { const out = new Float32Array(dry); for (const b of buses) { const y = b[key].y; for (let i = 0; i < b[key].used; i++) out[i] += y[i]; } return out; };
+    const sends = { L: sum('SL'), R: sum('SR') }, wet = wetOf(sends.L, sends.R), length = Math.max(dry, wet?.L.length ?? 0);
+    const master = { L: new Float32Array(length), R: new Float32Array(length) };
+    for (const c of ['L', 'R']) { master[c].set(sum(c)); if (wet) for (let i = 0; i < wet[c].length; i++) master[c][i] += wet[c][i]; }
+    const parts = buses.map((b) => { // each part with its own share of the room, made only if somebody asks
+      let made;
+      const make = () => { if (!made) { const w = wetOf(b.SL.out(dry), b.SR.out(dry)); made = { L: b.L.out(length), R: b.R.out(length) }; if (w) for (const c of ['L', 'R']) for (let i = 0; i < Math.min(length, w[c].length); i++) made[c][i] += w[c][i]; } return made; };
+      return { id: b.root.id, get L() { return make().L; }, get R() { return make().R; } };
+    });
+    const audio = { from, seconds: length / SR, parts, master };
+    if (to - from <= 1 && length * (list.length + 1) <= 3_000_000) {
+      recent = { from, to, list, audio };
+      return copyWindow(audio);
+    }
+    return audio;
+  }
+
+  // ---------- the clip ----------
+  let done = null, listed = null;
+  const full = () => {
+    if (done) return done;
+    let { L, R } = renderBars(0, total).master;
+    if (loop) { const body = Math.round(timeOf(total) * SR), l = new Float32Array(body), r = new Float32Array(body); for (let i = 0; i < L.length; i++) { l[i % body] += L[i]; r[i % body] += R[i]; } L = l; R = r; }
+    return (done = finish(name, { L, R }, { level, meter: 'whole', loop, trim: !loop }));
+  };
+  const clip = {
+    kind: 'music', name, bpm, swing, bars: total, beat: 60 / bpm, loop, key: keys[0].key.name, meter, options,
+    get parts() { return roots.map((r) => ({ id: r.id, name: r.name, label: r.label ?? r.name, viz: r.viz, inst: r.inst, color: r.color, drum: r.drum, mute: r.mute, solo: r.solo })); },
+    get visuals() { return roots.filter((r) => r.viz).map((r) => ({ part: r.id, label: r.label ?? r.name, color: r.color, ...r.viz })); },
+    query, renderBars, timeOf, barOf,
+    with: (more) => jam({ ...options, ...more }, code),
+    get events() { return (listed ??= query(0, total).map((e) => ({ ...e, beat: +((e.bar - Math.floor(e.bar)) * meter).toFixed(3) }))); },
+    get L() { return full().L; }, get R() { return full().R; },
+    get seconds() { return done ? done.seconds : loop ? +timeOf(total).toFixed(3) : full().seconds; },
+    get peak() { return full().peak; }, get level() { return full().level; }, get squash() { return full().squash; }, get gain() { return full().gain; },
+  };
+  if (sections.length) clip.sections = sections.map((s) => ({ name: s.name, from: s.from, bars: s.bars, t: +timeOf(s.from).toFixed(3) }));
+  return clip;
+}

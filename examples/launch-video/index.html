@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Foley launch film, 13 seconds, silent</title>
+<!-- A motion piece with no sound of its own. seek(seconds) draws any moment, DURATION is its length.
+     Open it to watch it loop. record.mjs renders it to launch.mp4. -->
+<style>
+  :root { --ink: #ebe6dc; --dim: #8c867b; --line: #2c2925; --orange: #ff5f1a; --plate: #171614 }
+  * { box-sizing: border-box; margin: 0 }
+  html { background: #0b0a09 }
+  body { width: 1280px; height: 720px; overflow: hidden; position: relative; background: #0b0a09; color: var(--ink); font: 15px/1.4 "SF Mono", ui-monospace, "JetBrains Mono", Menlo, Consolas, monospace; -webkit-font-smoothing: antialiased }
+  #stage { position: absolute; inset: 0 }
+  #grid { position: absolute; inset: -40px; background-image: linear-gradient(#ffffff0a 1px, transparent 1px), linear-gradient(90deg, #ffffff0a 1px, transparent 1px); background-size: 40px 40px; -webkit-mask: radial-gradient(ellipse 60% 70% at 50% 50%, #000 20%, transparent 100%) }
+  .mark { position: absolute; width: 18px; height: 18px; border: solid #57514a; border-width: 0 }
+  .label { position: absolute; font-size: 13px; color: var(--dim) }
+  #ruler { position: absolute; left: 48px; right: 48px; bottom: 60px; height: 8px; background: repeating-linear-gradient(90deg, #57514a 0 1px, transparent 1px 91.08px) }
+  #playhead { position: absolute; left: 48px; bottom: 60px; width: 2px; height: 14px; background: var(--orange) }
+
+  #command { position: absolute; left: 340px; top: 126px; height: 40px; font-size: 30px; line-height: 40px; white-space: pre }
+  #command i { font-style: normal; color: var(--orange) }
+  #caret { display: inline-block; width: 16px; height: 32px; margin-left: 5px; vertical-align: -6px; background: var(--orange) }
+
+  #card { position: absolute; left: 340px; top: 200px; width: 600px; height: 250px; background: var(--plate); border: 1px solid #4a443c; border-top: 5px solid var(--orange); box-shadow: 0 30px 60px #000a }
+  #card h2 { position: absolute; left: 26px; top: 20px; font-size: 22px; font-weight: 600 }
+  #card .size { position: absolute; right: 26px; top: 24px; color: var(--dim) }
+  #wave { position: absolute; left: 26px; right: 26px; top: 70px; height: 116px; display: flex; align-items: center; gap: 4px }
+  #wave b { flex: 1; background: #57514a }
+  #card .foot { position: absolute; left: 26px; right: 26px; bottom: 18px; display: flex; justify-content: space-between; color: var(--dim) }
+  #floor { position: absolute; left: 640px; top: 452px; width: 760px; height: 2px; margin-left: -380px; background: linear-gradient(90deg, transparent, var(--orange) 20% 80%, transparent) }
+
+  #scanner { position: absolute; left: 0; top: 176px; width: 150px; height: 298px; border-right: 4px solid var(--orange); background: linear-gradient(90deg, transparent, #ff5f1a4d) }
+  #scanner span { position: absolute; right: -4px; top: -26px; padding: 3px 9px; background: var(--orange); color: #0b0a09; font-size: 13px; font-weight: 700 }
+
+  #render { position: absolute; left: 540px; top: 494px; width: 200px; height: 58px; border: 1px solid var(--orange); background: transparent; color: var(--orange); font: 600 19px "SF Mono", ui-monospace, Menlo, monospace; display: grid; place-items: center }
+  .chip { position: absolute; top: 580px; width: 176px; height: 50px; display: flex; align-items: center; justify-content: space-between; padding: 0 16px; background: var(--ink); color: #0b0a09; font-weight: 600 }
+  .chip em { font-style: normal; color: #7b4427 }
+
+  #logo { position: absolute; left: 290px; top: 262px; width: 700px; height: 150px; display: flex; align-items: center; justify-content: center; gap: 30px; font-size: 156px; line-height: 150px; font-weight: 800; letter-spacing: -8px }
+  #logo svg { width: 116px; height: 116px; flex: none }
+  #ring { position: absolute; left: 640px; top: 337px; width: 900px; height: 900px; margin: -450px 0 0 -450px; border: 3px solid var(--orange); border-radius: 50% }
+  #tagline { position: absolute; left: 0; width: 1280px; top: 446px; text-align: center; font-size: 24px; color: var(--ink) }
+  #address { position: absolute; left: 0; width: 1280px; top: 490px; text-align: center; color: var(--dim) }
+</style>
+<body>
+<div id="stage">
+  <div id="grid"></div>
+  <div class="mark" style="left:48px;top:40px;border-width:1px 0 0 1px"></div><div class="mark" style="right:48px;top:40px;border-width:1px 1px 0 0"></div>
+  <div class="label" style="left:78px;top:40px">foley 0.1</div><div class="label" id="clock" style="right:78px;top:40px">00.00</div>
+  <div id="ruler"></div><div id="playhead"></div>
+
+  <div id="floor"></div>
+  <div id="scene">
+    <div id="command"><i>$ </i><span id="typed"></span><span id="caret"></span></div>
+    <div id="card">
+      <h2>launch.mp4</h2><div class="size">13.0 s, silent</div>
+      <div id="wave"></div>
+      <div class="foot"><span>6 moments found</span><span>-16 LUFS</span></div>
+    </div>
+    <div id="scanner"><span>scan</span></div>
+    <div id="render">render</div>
+    <div class="chip" id="chip1" style="left:340px">impact <em>01</em></div>
+    <div class="chip" id="chip2" style="left:552px">whoosh <em>02</em></div>
+    <div class="chip" id="chip3" style="left:764px">click <em>03</em></div>
+  </div>
+  <div id="ring"></div>
+  <div id="logo"><svg viewBox="0 0 116 116"><path fill="#ff5f1a" d="M0 0h116v116H0z"/><path fill="#0b0a09" d="M20 48h12v20H20zM40 28h12v60H40zM60 40h12v36H60zM80 18h12v80H80z"/></svg><span>foley</span></div>
+  <div id="tagline">Sound, written as code.</div><div id="address">Every hit on the frame it happens.</div>
+</div>
+<script>
+const DURATION = 13;
+// The moments a sound has to meet, in seconds. All sit exactly on a 60 fps frame.
+window.MOMENTS = { typing: [0.5, 1.9], card: 3, scanner: 4.7, press: 6, release: 6.15, chips: [7, 7.15, 7.3], logo: 10.1 };
+
+const $ = (id) => document.getElementById(id), clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), part = (t, a, b) => clamp((t - a) / (b - a)), mix = (a, b, u) => a + (b - a) * u;
+const smooth = (u) => u * u * (3 - 2 * u), out = (u) => 1 - (1 - u) ** 3, on = (el, v) => { el.style.opacity = v; el.style.visibility = v > 0 ? 'visible' : 'hidden'; };
+const TEXT = 'foley render launch.js', KEYS = []; // a person types: quick inside words, a breath between them
+{ const gaps = [0, 5, 4, 3, 4, 7, 4, 3, 3, 4, 3, 4, 8, 3, 4, 3, 3, 4, 3, 5, 4, 3]; let f = 30; for (const g of gaps) KEYS.push((f += g) / 60); }
+const HEIGHTS = Array.from({ length: 62 }, (_, i) => { const x = i / 61, hit = (c, w) => Math.exp(-(((x - c) / w) ** 2)); return 6 + 100 * Math.min(1, (0.16 + hit(0.23, 0.035) + 0.45 * hit(0.38, 0.05) + 0.5 * hit(0.55, 0.03) + hit(0.79, 0.045)) * (0.62 + 0.38 * Math.abs(Math.sin(i * 2.3)))); });
+const bars = HEIGHTS.map((h) => { const b = document.createElement('b'); b.style.height = `${h}px`; $('wave').append(b); return b; });
+const shake = (t, at, size) => { const u = t - at; return u <= 0 || u > 0.35 ? 0 : size * Math.exp(-u * 13) * Math.cos(u * 75); };
+
+function draw(t) {
+  t = clamp(t, 0, DURATION);
+  $('clock').textContent = t.toFixed(2).padStart(5, '0');
+  $('playhead').style.transform = `translateX(${(t / DURATION) * 1182}px)`;
+  $('stage').style.transform = `translateY(${shake(t, 3, 9) + shake(t, 10.1, 13)}px)`;
+
+  // 0.5 to 1.9: a command is typed
+  const n = KEYS.filter((k) => k <= t + 1e-6).length; $('typed').textContent = TEXT.slice(0, n);
+  $('caret').style.visibility = (n && n < TEXT.length) || Math.floor(t * 2 + 0.5) % 2 === 0 ? 'inherit' : 'hidden';
+
+  // 3.0: the card falls and stops dead
+  const fall = part(t, 2.65, 3); $('card').style.transform = `translateY(${mix(-480, 0, fall ** 2.6)}px)`; on($('card'), t >= 2.65 ? 1 : 0);
+  const flash = t < 3 ? 0 : 1 - part(t, 3, 3.7); on($('floor'), flash * flash);
+
+  // 4.2 to 5.2: the scanner crosses, fastest at 4.7, and wakes the wave
+  const x = mix(-170, 1300, smooth(part(t, 4.2, 5.2))); $('scanner').style.transform = `translateX(${x}px)`; on($('scanner'), t >= 4.2 && t <= 5.2 ? 1 : 0);
+  bars.forEach((b, i) => { b.style.background = x + 150 > 367 + (i / 61) * 546 ? '#ff5f1a' : '#57514a'; });
+
+  // 6.0: the button goes down, 6.15 it comes back
+  on($('render'), smooth(part(t, 5.3, 5.65)));
+  const down = t < 6 ? part(t, 5.95, 6) : 1 - out(part(t, 6.15, 6.3)), held = t >= 6; $('render').style.transform = `scale(${1 - 0.09 * down})`; $('render').style.background = held ? '#ff5f1a' : 'transparent'; $('render').style.color = held ? '#0b0a09' : '#ff5f1a';
+
+  // 7.0, 7.15, 7.3: three chips reach full size, then settle
+  [7, 7.15, 7.3].forEach((at, i) => { const u = t - at, s = u < 0 ? out(part(u, -0.1, 0)) : 1 + 0.12 * Math.sin(clamp(u / 0.24) * Math.PI) * (1 - clamp(u / 0.3)); const c = $(`chip${i + 1}`); c.style.transform = `scale(${s})`; on(c, s > 0 ? 1 : 0); });
+
+  // 8.4 to 9.0: it all goes dark, and stays quiet for a moment
+  on($('scene'), 1 - smooth(part(t, 8.4, 9)));
+
+  // 10.1: the logo
+  const come = part(t, 9.85, 10.1); $('logo').style.transform = `scale(${mix(3.4, 1, come ** 1.7)})`; on($('logo'), smooth(part(t, 9.85, 9.98)));
+  const ring = part(t, 10.1, 10.9); $('ring').style.transform = `scale(${mix(0.35, 1.5, out(ring))})`; on($('ring'), t < 10.1 ? 0 : (1 - ring) ** 2);
+  on($('tagline'), smooth(part(t, 10.8, 11.4))); on($('address'), smooth(part(t, 11.1, 11.7)));
+}
+let watching = true; window.seek = (t) => { watching = false; draw(t); };
+const start = performance.now(), loop = (now) => { if (!watching) return; draw(((now - start) / 1000) % (DURATION + 0.5)); requestAnimationFrame(loop); };
+draw(0); requestAnimationFrame(loop);
+</script>
+</body>
+</html>

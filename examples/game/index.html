@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0c0d0e">
+<title>Night Shift</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8'%3E%3Cpath fill='%230c0d0e' d='M0 0h8v8H0z'/%3E%3Cpath fill='%23ff6a13' d='M2 3h4v2H2z'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{ "imports": { "foley/game": "../../src/game.js" } }</script>
+<script type="module" src="main.js"></script>
+</head>
+<body data-state="title">
+<canvas id="view" aria-label="Night Shift, a running game. Space jumps, the down arrow slides."></canvas>
+
+<header class="hud">
+  <div class="cell"><span class="label">Distance</span><b id="metres">0000</b></div>
+  <div class="cell"><span class="label">Cells</span><b id="cells">00</b></div>
+  <div class="cell charge"><span class="label">Charge</span><span id="charge" role="img" aria-label="3 of 3"><i></i><i></i><i></i></span></div>
+  <div class="cell floor"><span class="label">Floor</span><b id="floor">Metal</b></div>
+  <div class="tools">
+    <button id="mute" type="button" aria-pressed="false">Sound on</button>
+    <button id="pause" type="button">Pause</button>
+  </div>
+</header>
+
+<main class="card" id="card">
+  <p class="label" id="kicker">Plant 04, night crew</p>
+  <h1 id="title">Night<br>Shift</h1>
+  <p id="text">Run the line. Jump the gaps, slide under the pipes, bring back every power cell you can.</p>
+  <button id="go" type="button">Start shift</button>
+  <p class="keys"><span><kbd>Space</kbd> jump, hold for higher</span><span><kbd>↓</kbd> slide</span><span><kbd>M</kbd> mute</span></p>
+</main>
+
+<div class="pads">
+  <button type="button" id="slide">Slide</button>
+  <button type="button" id="jump">Jump</button>
+</div>
+
+<div class="load" id="load"><span class="label">Making sounds</span><span class="bar"><i id="bar"></i></span><span class="label" id="count">0/0</span></div>
+</body>
+</html>

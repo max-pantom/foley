@@ -1,0 +1,782 @@
+# Foley Language Guide
+
+A readable, deterministic live-coding language for music and sound — designed so both humans and AI agents can read a track at a glance, hear it live in Foley Studio, and inspect its exact measured behavior.
+
+Every `<Playable>` block on this page is live: press **Play**, edit any note, rhythm, synth parameter, or color, and watch the mini-notation tokens glow in sync with the audio and inline visualizer.
+
+---
+
+## 1. Premise
+
+Most audio environments force a tradeoff between terse esoteric notation and verbose boilerplate. Foley's live-coding language is built around five principles:
+
+- **Deterministic audio**: Every sound comes from pure DSP synthesis and 49 bundled CC0 1.0 public-domain instrument recordings (`samples/SOURCES.md`). No generative audio model is used. The same code and seed always produce sample-identical audio.
+- **Zero boilerplate**: Songs start directly with musical intent — `tempo(96)`, `key('D dorian')`, and labeled tracks like `piano:`, `bass:`, and `drums:`. No `import` statements or `export default` wrappers are required (while classic `import { jam } from 'foley'; export default jam(...)` remains 100% supported).
+- **Readable labeled tracks**: Naming a track on the left (`piano:`, `bass:`, `drums:`) automatically labels its mixer strip, visualizer lane, and sidechain ducking target.
+- **Built-in visual functions**: Visuals are first-class chain methods right on your music — `.color('#ff5a1f')`, `.label('parlor')`, and `.show('punchcard' | 'roll' | 'spiral' | 'scope' | 'spectrum')`.
+- **Instant machine-readable reports**: Because AI agents cannot hear, every render produces a measured acoustic report (LUFS loudness, true peak, harmonic clashes, masking, timing, phone-speaker balance) alongside a spectrogram so issues are caught and fixed before a human ever presses play.
+
+<Playable title="Hello Foley — zero-boilerplate four-bar groove" viz="punchcard">
+```js
+tempo(96)
+key('D dorian')
+bars(4)
+seed(7)
+
+let chords = harmony('<Dm9 G13 Cmaj9 A7sus4>')
+
+piano: chords
+  .voice('parlor')
+  .rhythm('x ~ ~ x ~ ~ x ~')
+  .cutoff(sine.range(1100, 3000).slow(4))
+  .room(0.32)
+  .color('#ff5a1f')
+  .show('punchcard')
+
+bass: chords.root(2)
+  .voice('doublebass')
+  .rhythm('x ~ ~ o ~ x ~ ~')
+  .gain(-4)
+  .color('#34d399')
+
+drums: stack(
+  beat('realkick', 'x(3,8)').duck(['piano'], 0.35),
+  beat('rimclick', '~ x ~ x').gain(-5),
+  beat('realhat', 'x*8').force(perlin.range(0.3, 0.7)).pan(0.24)
+).color('#fbbf24')
+```
+</Playable>
+
+---
+
+## 2. Labeled Tracks & Zero-Boilerplate Songs
+
+A song file is plain JavaScript running inside Foley's song prelude. One cycle equals **one bar**.
+
+### Song Settings
+
+| Directive | Purpose | Example |
+|---|---|---|
+| `tempo(bpm)` / `bpm(n, opts)` | Set song tempo (or glide with `{ at, over }`) | `tempo(96)` or `bpm(112, { at: 4, over: 2 })` |
+| `key(name, opts)` | Set harmonic key and scale (supports `{ at }`) | `key('D dorian')`, `key('F minor', { at: 4 })` |
+| `bars(n)` / `length(n)` | Total bar length of the arrangement | `bars(8)` |
+| `swing(amt, on)` | Groove swing (`0.5` straight to `0.66`, on `8` or `16`) | `swing(0.56, 16)` |
+| `seed(n)` | Deterministic seed for probability, choice, and take variation | `seed(19)` |
+| `level(db)` | Target loudness in LUFS (default `-16`) | `level(-18)` |
+| `end(bool)` | `true` lets reverb and note tails ring out instead of looping | `end(true)` |
+| `room(amt)` | Default room wetness (`0` dry to `1`) | `room(0.35)` |
+
+### Core Builders & Track Labels
+
+- **Shared harmony**: `let chords = harmony('<Dm9 G13 Cmaj9 A7sus4>')` creates a reusable voice-led chord pattern. Derive basslines directly with `chords.root(2)` or arpeggios with `chords.arp('updown')`.
+- **Labeled tracks**: Write `piano:`, `bass:`, `drums:`, or any identifier followed by a colon at the top level. You can also use the functional form `track('piano', pattern)`.
+- **Layering with `stack(...)`**: Combine multiple voices under a single labeled track and apply shared `.bars()`, `.gain()`, `.room()`, `.color()`, `.show()`, `.mute()`, or `.solo()` to the whole group.
+- **Song form with `section(name, { bars }, () => { ... })`**: Sequence musical sections one after another while keeping each section clean and self-contained.
+- **Global transforms with `all(fn)` / `master(fn)`**: Apply a transform (such as groove swing or filter sweeps) across every track in the song.
+
+<Playable title="Labeled tracks, shared chords, stack() & all()" viz="punchcard">
+```js
+tempo(100)
+key('G dorian')
+bars(4)
+seed(12)
+
+let chords = harmony('<Gm9 C13 Fmaj9 D7sus4>')
+
+keys: chords
+  .voice('tinepiano')
+  .rhythm('x ~ ~ x ~ ~ o ~')
+  .room(0.3)
+  .gain(-3)
+  .color('#38bdf8')
+  .show('punchcard')
+
+bass: chords.root(2)
+  .voice('ebass')
+  .rhythm('x ~ ~ ~ x ~ o ~')
+  .gain(-4)
+  .color('#34d399')
+
+drums: stack(
+  beat('realkick', 'x ~ ~ ~ x ~ ~ o').duck(['keys'], 0.38).gain(-2),
+  beat('realsnare', '~ ~ x ~ ~ ~ x ~').gain(-5),
+  beat('realshaker', 'x*8').force(perlin.range(0.3, 0.72)).pan(0.28)
+).color('#fbbf24')
+
+all(p => p.swing(0.56, 16))
+```
+</Playable>
+
+<Playable title="Song form with section() and a key change" viz="roll">
+```js
+tempo(104)
+key('C major')
+bars(8)
+seed(4)
+
+key('D major', { at: 4 })
+
+section('Opening', { bars: 4 }, () => {
+  piano: harmony('<ii9 V13 Imaj9 vi9>')
+    .voice('grand')
+    .rhythm('x ~ ~ x ~ ~ x ~')
+    .room(0.32)
+    .gain(-4)
+    .color('#ff5a1f')
+    .show('roll')
+
+  bass: note('<[2 ~ 6 ~] [5 ~ 2 ~] [1 ~ 5 ~] [6 ~ 3 ~]>')
+    .voice('doublebass')
+    .octave(2)
+    .gain(-4)
+    .color('#34d399')
+})
+
+section('Lift', { bars: 4 }, () => {
+  piano: harmony('<ii9 V13 Imaj9 vi9>')
+    .voice('parlor')
+    .rhythm('x ~ o x ~ o x ~')
+    .room(0.3)
+    .gain(-4)
+    .color('#ff5a1f')
+    .show('roll')
+
+  lead: note('<[2 ~ 4 6] [5 ~ 7 9] [8 ~ 7 5] [6 - 5 ~]>')
+    .voice('vibraphone')
+    .scale('major pentatonic')
+    .echo(2, 3 / 16, 0.3)
+    .room(0.36)
+    .gain(-5)
+    .color('#a78bfa')
+
+  kit: stack(
+    beat('realkick', 'x ~ ~ o x ~ ~ ~').gain(-3),
+    beat('brushhit', '~ x ~ x').gain(-5),
+    beat('realride', 'x ~ x x x ~ x x').force(0.55).pan(0.25)
+  ).color('#fbbf24')
+})
+```
+</Playable>
+
+---
+
+## 3. Mini-Notation Reference
+
+Patterns live inside plain strings. Every top-level bar spans **one cycle** (4 beats in 4/4), and every operator composes freely inside brackets.
+
+| Concept | Syntax | What it does |
+|---|---|---|
+| **Sequence** | `a b c d` | Splits the bar into equal slots (`4` items = quarter notes) |
+| **Sub-group** | `[a b]` | Packs multiple events into one parent slot |
+| **Slow cycle** | `<a b c d>` | Picks one item per bar, stepping forward each bar |
+| **Speed up** | `a*4` | Repeats `a` 4 times faster within its slot |
+| **Slow down** | `a/2` | Stretches `a` across 2 bars |
+| **Repeat** | `a!3` | Replicates `a` into 3 separate consecutive slots |
+| **Elongate** | `a@3` | Gives `a` 3x the rhythmic weight of a normal slot |
+| **Rest** | `~` or `.` | Silence for one slot |
+| **Sustain / Hold** | `-` | Extends the previous note across the current slot |
+| **Polyphony** | `a,b` | Plays `a` and `b` simultaneously in the same slot |
+| **Multi-bar** | `bar1 \| bar2` | Separates explicit consecutive bars inside one string |
+| **Euclidean** | `x(3,8)` / `x(5,16,2)` | Spreads `k` hits evenly across `n` steps (with optional rotation `r`) |
+| **Probability** | `a?` / `a?0.4` | Deterministically plays or drops an event using the song seed |
+| **Seeded choice** | `[a\|b\|c]` | Deterministically selects one branch per step from the song seed |
+
+### Musical Tokens Inside Patterns
+
+- **Notes**: `C4`, `Bb3`, `F#2`, `D5` (middle C is `C4`).
+- **Voice-led chords**: `Dm9`, `G13`, `Cmaj9`, `A7sus4`, `Fmaj9/A`, `A7b9`.
+- **Scale degrees**: `1`..`15` with optional accidentals (`b3`, `#4`, `b7`), resolved automatically against `key(...)`.
+- **Roman numerals**: `ii9`, `V13`, `Imaj9`, `bVII7`, transposed automatically on key changes.
+- **Drum hit dynamics**: `X` (loud accent), `x` (normal), `o` (soft), `g` (ghost), `1`–`9` (exact force).
+- **Inline sample sequences**: `s('realkick ~ realsnare ~')` triggers named drums and samples directly by token.
+
+### Sequence, Sub-Groups `[a b]` & Slow Cycles `<a b c d>`
+
+Spaces divide a bar equally. Square brackets `[a b]` nest faster rhythms inside a single beat, while angle brackets `<a b c d>` step through one choice per bar.
+
+<Playable title="Sequence, sub-groups [a b], and slow cycles <a b c d>" viz="punchcard">
+```js
+tempo(100)
+key('D dorian')
+bars(4)
+seed(3)
+
+chords: harmony('<Dm9 G13 Cmaj9 Am7>')
+  .voice('parlor')
+  .rhythm('x ~ [x o] ~')
+  .room(0.32)
+  .gain(-3)
+  .color('#ff5a1f')
+  .show('punchcard')
+
+melody: note('<[D4 F4] [A4 [G4 F4]] [E4 G4] [A4 [C5 A4]]>')
+  .voice('vibraphone')
+  .room(0.35)
+  .gain(-5)
+  .color('#38bdf8')
+
+pulse: s('realkick [realhat realhat] rimclick [realhat ~]')
+  .gain(-4)
+  .color('#fbbf24')
+```
+</Playable>
+
+### Speed Up (`*`), Slow Down (`/`), Repeat (`!`) & Elongate (`@`)
+
+- `a*4` subdivides a slot into 4 fast hits.
+- `a/2` stretches a phrase so it unfolds over 2 bars.
+- `a!3` adds 3 equal slots containing `a`, increasing the total step count.
+- `a@3` weights a single event so it occupies 3 units of time compared to normal 1-unit neighbors.
+
+<Playable title="Speed up (*), slow down (/), repeat (!), and elongate (@)" viz="roll">
+```js
+tempo(108)
+key('A minor')
+bars(4)
+seed(5)
+
+pad: harmony('[Am9 Fmaj7]/2')
+  .voice('warmpad')
+  .attack(0.25)
+  .room(0.45)
+  .gain(-6)
+  .color('#a78bfa')
+
+lead: note('A4@3 C5 E5!2 [D5 C5] B4@2 G4')
+  .voice('marimba')
+  .room(0.28)
+  .gain(-3)
+  .color('#00d4ff')
+  .show('roll')
+
+hats: beat('realhat', 'x*8')
+  .force(perlin.range(0.32, 0.72))
+  .pan(0.22)
+  .gain(-4)
+  .color('#fbbf24')
+
+kick: beat('realkick', 'x ~ ~ x ~ ~ ~ ~')
+  .gain(-3)
+  .color('#ff5a1f')
+```
+</Playable>
+
+### Rests (`~`), Sustain Holds (`-`), Polyphony (`a,b`) & Multi-Bar (`|`)
+
+Use `~` (or `.`) for silence, `-` to sustain the preceding note, commas `a,b` to stack simultaneous notes in one slot, and `|` to write explicit multi-bar phrases without angle brackets.
+
+<Playable title="Rests (~), holds (-), polyphony (a,b), and multi-bar (|)" viz="roll">
+```js
+tempo(92)
+key('E minor')
+bars(4)
+seed(9)
+
+voices: note('E4,B4 - ~ G4 | D4,A4 - F#4 - | C4,G4 - ~ E4 | B3,F#4 - - ~')
+  .voice('grand')
+  .room(0.42)
+  .gain(-3)
+  .color('#38bdf8')
+  .show('roll')
+
+cello: note('E3 - ~ G3 | D3 - ~ ~ | C3 - ~ B2 | B2 - - ~')
+  .voice('cello')
+  .attack(0.2)
+  .room(0.48)
+  .gain(-5)
+  .color('#f472b6')
+
+snap: beat('fingersnap', '~ ~ x ~ | ~ ~ x o')
+  .room(0.55)
+  .gain(-6)
+  .color('#fbbf24')
+```
+</Playable>
+
+### Euclidean Rhythms `x(k, n, r)`
+
+`x(k, n)` distributes `k` hits as evenly as possible across `n` steps; the optional third argument `r` rotates the pattern by `r` steps. Stacking prime-related Euclidean counts creates shifting polyrhythms that lock cleanly on bar boundaries.
+
+<Playable title="Euclidean polyrhythms x(3,8), x(5,16,2), and x(7,16)" viz="spiral">
+```js
+tempo(114)
+key('D minor')
+bars(4)
+seed(14)
+
+kick: beat('realkick', 'x(3,8)')
+  .gain(-2)
+  .color('#ff5a1f')
+  .show('spiral')
+
+clave: beat('claves', 'x(5,16,2)')
+  .pan(-0.3)
+  .gain(-5)
+  .color('#00d4ff')
+
+shaker: beat('realshaker', 'x(7,16)')
+  .force(perlin.range(0.35, 0.72))
+  .pan(0.3)
+  .gain(-4)
+  .color('#fbbf24')
+
+bass: note('<D2 F2 G2 A2>')
+  .voice('logbass')
+  .rhythm('x(5,16)')
+  .gain(-4)
+  .color('#34d399')
+```
+</Playable>
+
+### Seeded Probability (`a?0.4`) & Seeded Choice (`[a|b|c]`)
+
+Randomness in Foley is always seeded and reproducible. `a?` plays with 50% probability, `a?0.4` plays with 40% probability, and `[a|b|c]` picks one candidate on every visit. Change `seed(...)` to audition a fresh variation without losing reproducibility.
+
+<Playable title="Seeded probability (a?0.4) and choice ([a|b|c])" viz="punchcard">
+```js
+tempo(102)
+key('F dorian')
+bars(4)
+seed(21)
+level(-18)
+
+chords: harmony('<Fm9 Bb13 Ebmaj9 C7sus4>')
+  .voice('fmpiano')
+  .rhythm('x ~ ~ x?0.75 ~ ~ o ~').length(1.1)
+  .room(0.32)
+  .gain(-3)
+  .color('#a78bfa')
+  .show('punchcard')
+
+bells: note('[1|3|5] ~ [5|7|8]?0.65 [3|4|6]?0.5')
+  .voice('kalimba')
+  .octave(5)
+  .echo(2, 3 / 16, 0.3)
+  .pan(sine.range(-0.4, 0.4).slow(4))
+  .gain(-5)
+  .color('#00d4ff')
+
+drums: stack(
+  beat('realkick', 'x ~ ~ x?0.4 ~ x ~ ~').gain(-5),
+  beat('rimclick', '~ ~ x ~ ~ ~ x o?0.5').gain(-6),
+  beat('realhat', 'x*8').force(perlin.range(0.28, 0.7)).pan(0.22)
+).color('#fbbf24')
+```
+</Playable>
+
+### Mini-Notation Highlighting
+
+When you run a song in Foley Studio or inside this `/docs` guide, the editor parses every quoted pattern string and color-codes its structure:
+
+- **Brackets & cycles** (`[ ]`, `< >`) show grouping depth at a glance.
+- **Timing & chance operators** (`*`, `/`, `!`, `@`, `?`, `|`) stand out subtly from musical tokens.
+- **Rests & holds** (`~`, `.`, `-`) dim slightly so active hits pop visually.
+- **Real-time playhead glow**: Because `compileSong()` preserves the exact character offsets (`ev.src = [start, end]`) of every token in your source text, each note, chord, or drum hit lights up in the editor at the exact millisecond it fires.
+
+---
+
+## 4. Visual Functions, Labels & Pattern Transforms
+
+Every part carries its own visual and labeling metadata right in the chain:
+
+- **`.color('#hex')`** sets the accent color used in the Punchcard, Piano Roll, Spiral, and mixer strip.
+- **`.label('name')`** sets the display title on mixer channels and labeled punchcard event pills (for example `parlor:Dm9`).
+- **`.show(mode)`** attaches a visualizer (`'punchcard'`, `'roll'`, `'spiral'`, `'scope'`, or `'spectrum'`) directly to the part. Use `.hide()` to suppress a background texture from visual clutter.
+
+### Stereo Mirror with `.split(rev)`
+
+`.split(fn)` clones a part into a true stereo mirror: the original pattern plays on the left channel (`pan -0.75`) while `fn(clone)` plays simultaneously on the right channel (`pan +0.75`). Passing `rev` reverses the right-channel phrase in time.
+
+Below, the forward cyan (`#00d4ff`) arpeggio and its reversed amber (`#ff5a1f`) mirror interlock across the stereo field and punchcard lanes:
+
+<Playable title="Stereo mirror with .split(rev) in cyan & amber" viz="punchcard">
+```js
+tempo(106)
+key('C minor')
+bars(4)
+seed(8)
+
+let motif = note('<[C4 Eb4 G4 Bb4 D5] [Ab3 C4 Eb4 G4 Bb4] [F3 Ab3 C4 Eb4 G4] [G3 B3 D4 F4 Ab4]>')
+
+mirrorLeft: motif
+  .voice('pluckbell')
+  .label('L:forward')
+  .split(rev)
+  .room(0.38)
+  .gain(-4)
+  .color('#00d4ff')
+  .show('punchcard')
+
+mirrorRight: motif
+  .rev()
+  .voice('vibraphone')
+  .label('R:reversed')
+  .pan(0.75)
+  .room(0.42)
+  .gain(-5)
+  .color('#ff5a1f')
+  .show('punchcard')
+
+anchor: note('<C2 Ab1 F1 G1>')
+  .voice('subbass')
+  .cutoff(260)
+  .gain(-4)
+  .color('#34d399')
+```
+</Playable>
+
+### Rotating Bar Slices with `.chunk(4, fast(2))`
+
+`.chunk(n, fn)` divides each bar into `n` equal slices and applies `fn` to a different slice on each successive bar (`bar % n`). Watch the doubled-speed quarter move step by step across the piano roll:
+
+<Playable title="Rotating bar slices with .chunk(4, fast(2))" viz="roll">
+```js
+tempo(112)
+key('D dorian')
+bars(4)
+seed(16)
+
+arp: note('D4 F4 A4 C5 E5 D5 A4 G4')
+  .voice('marimba')
+  .label('chunk-arp')
+  .chunk(4, fast(2))
+  .room(0.28)
+  .gain(-3)
+  .color('#ff5a1f')
+  .show('roll')
+
+chords: harmony('<Dm9 G13 Cmaj9 A7sus4>')
+  .voice('parlor')
+  .rhythm('x ~ ~ ~ x ~ ~ ~')
+  .room(0.34)
+  .gain(-5)
+  .color('#38bdf8')
+
+pulse: stack(
+  beat('realkick', 'x ~ x ~').gain(-3),
+  beat('realhat', 'x*8').force(0.45).pan(0.24)
+).color('#fbbf24')
+```
+</Playable>
+
+---
+
+## 5. Basic Waveforms & Crazy Synths
+
+Foley's synth engine spans pure textbook waveforms, expressive complex DSP voices, and an inline modular synth builder — all deterministic and browser-safe.
+
+### Basic Waveforms
+
+Use `wave(type, pat)` (or `.voice(type)`) with any of the six core waveform voices: `sine`, `triangle`, `saw`, `square`, `pulse`, and `noise`.
+
+<Playable title="Basic waveforms: sine, triangle, saw, square, pulse & noise" viz="scope">
+```js
+tempo(104)
+key('C minor')
+bars(4)
+seed(6)
+
+sub: wave('sine', '<C2 Ab1 F1 G1>')
+  .cutoff(240)
+  .gain(-4)
+  .color('#34d399')
+  .show('scope')
+
+tri: wave('triangle', 'C4 Eb4 G4 Bb4')
+  .room(0.28)
+  .gain(-5)
+  .color('#38bdf8')
+
+sawLead: wave('saw', '<[~ G4 Bb4 C5] [~ Eb4 G4 Bb4] [~ C4 F4 Ab4] [~ D4 F4 G4]>')
+  .cutoff(sine.range(700, 2600).slow(4))
+  .res(2.5)
+  .pan(-0.25)
+  .gain(-6)
+  .color('#ff5a1f')
+
+sqPulse: wave('pulse', '~ C5 ~ G4')
+  .cutoff(1800)
+  .pan(0.25)
+  .gain(-8)
+  .color('#a78bfa')
+
+air: wave('noise', 'C5*8')
+  .bandpass(4200, 1.8)
+  .length(0.18)
+  .force(perlin.range(0.25, 0.6))
+  .gain(-10)
+  .color('#fbbf24')
+```
+</Playable>
+
+### Crazy Complex Synths
+
+Alongside Foley's 47 core studio synths (`tinepiano`, `warmpad`, `acid`, `logbass`, `subbass`, `tapechoir`, `boomKick`, and more), ten specialized wild synthesis voices cover wavefolding, vowel formants, FM chimes, micro-grains, and metallic percussion:
+
+| Synth | Character |
+|---|---|
+| `foldlead` | Wavefolding lead with rich odd/even harmonic folds |
+| `formantvox` | Morphing vowel formant synthesizer |
+| `neurobass` | Detuned moving-notch bass with snarling mid-range motion |
+| `pluckbell` | Inharmonic FM chime with crystalline decay |
+| `grainpad` | Shimmering micro-grain cloud pad |
+| `chaosdrone` | Cross-modulated dark FM drone |
+| `chordstab` | Wide detuned chord stab |
+| `wobblebass` | LFO-driven resonant wobble bass |
+| `laserzap` | Pitch-swept FM laser percussion (drum voice) |
+| `metalperc` | 6-oscillator inharmonic metallic hit (drum voice) |
+
+<Playable title="Crazy synths: neurobass, foldlead, formantvox, grainpad & metalperc" viz="spectrum">
+```js
+tempo(118)
+key('F minor')
+bars(4)
+seed(23)
+
+bass: note('<[F1 ~ F1 Ab1] [Db1 ~ Db1 F1] [Bb1 ~ Bb1 Db2] [C1 ~ G1 C2]>')
+  .voice('neurobass')
+  .cutoff(sine.range(420, 1800).slow(4))
+  .gain(-3)
+  .color('#34d399')
+  .show('spectrum')
+
+lead: note('<[~ C5 Eb5 F5] [~ Db5 C5 Ab4] [~ Bb4 Db5 F5] [~ G4 C5 Bb4]>')
+  .voice('foldlead')
+  .echo(2, 3 / 16, 0.28)
+  .pan(0.22)
+  .gain(-5)
+  .color('#ff5a1f')
+
+vox: harmony('<Fm9 Dbmaj7 Bbm9 C7sus4>')
+  .voice('formantvox')
+  .rhythm('x ~ ~ ~ ~ o ~ ~')
+  .room(0.45)
+  .pan(-0.24)
+  .gain(-6)
+  .color('#a78bfa')
+
+cloud: harmony('<Fm9 Dbmaj7 Bbm9 C7sus4>')
+  .voice('grainpad')
+  .attack(0.35)
+  .room(0.6)
+  .gain(-9)
+  .color('#38bdf8')
+
+perc: stack(
+  beat('punchKick', 'x ~ ~ x ~ ~ x ~').duck(['bass', 'cloud'], 0.35).gain(-2),
+  beat('metalperc', '~ ~ x ~ ~ x ~ o').pan(0.3).gain(-6),
+  beat('laserzap', '~ ~ ~ ~ ~ ~ ~ o').pan(-0.35).gain(-8)
+).color('#fbbf24')
+```
+</Playable>
+
+### Inline Modular Synth Builder: `.synth({ ... })`
+
+Need a bespoke timbre on the fly? Pass a declarative synth patch directly to `.synth({ ... })` (or `synth({ ... }, pattern)`).
+
+Available patch fields:
+- **Oscillator & unison**: `wave` (`'sine' | 'triangle' | 'saw' | 'square' | 'pulse' | 'noise'`), `unison` (`1`–`7`), `detune` (`0`–`80` cents), `sub` (`0`–`1` sub-octave level), `noise` (`0`–`1`).
+- **Modulation & waveshaping**: `fm` (`0`–`12` index), `ratio` (`0.25`–`16` FM ratio), `fold` (`0`–`1` wavefolder), `crush` (`0`–`1` bit/sample crush), `formant` (`'a' | 'e' | 'i' | 'o' | 'u' | null`).
+- **Filter, envelope & LFO**: `filter` (`'lp' | 'hp' | 'bp'`), `cutoff` (`60`–`16000` Hz), `res` (`0.5`–`14` Q resonance), `env` (`[attack, decay, sustain, release]`), `lfo` (`'cutoff' | 'pitch' | 'amp'`), `lfoRate` (`0.1`–`24` Hz), `lfoDepth` (`0`–`1`).
+
+<Playable title="Custom inline modular synth with .synth({...})" viz="scope">
+```js
+tempo(110)
+key('D minor')
+bars(4)
+seed(30)
+
+customLead: note('<[D4 F4 A4 C5] [Bb3 D4 F4 A4] [G3 Bb3 D4 F4] [A3 C#4 E4 G4]>')
+  .synth({
+    wave: 'saw',
+    unison: 5,
+    detune: 18,
+    sub: 0.4,
+    fm: 2.5,
+    ratio: 2,
+    fold: 0.35,
+    filter: 'lp',
+    cutoff: 1400,
+    res: 4,
+  })
+  .label('modular-saw')
+  .echo(2, 3 / 16, 0.32)
+  .room(0.35)
+  .gain(-4)
+  .color('#ff5a1f')
+  .show('scope')
+
+customBass: note('<D2 Bb1 G1 A1>')
+  .synth({ wave: 'triangle', sub: 0.65, fold: 0.2, filter: 'lp', cutoff: 320, res: 1.5 })
+  .label('warm-sub')
+  .gain(-3)
+  .color('#34d399')
+
+drums: stack(
+  beat('boomKick', 'x ~ ~ ~ x ~ o ~').duck(['customLead'], 0.35).gain(-2),
+  beat('realsnare', '~ ~ x ~ ~ ~ x ~').room(0.3).gain(-5),
+  beat('realhat', 'x*8').force(perlin.range(0.3, 0.68)).pan(0.24)
+).color('#fbbf24')
+```
+</Playable>
+
+---
+
+## 6. Loading Samples
+
+### 49 Built-In CC0 1.0 Recordings & Pinned Takes
+
+Foley ships with 49 public-domain (CC0 1.0) multi-sampled acoustic instruments and percussion kits — including `grand`, `parlor`, `fmpiano`, `doublebass`, `ebass`, `cleanguitar`, `acoustic`, `harp`, `kalimba`, `vibraphone`, `marimba`, `stringsection`, `cello`, `flute`, `tenorsax`, `trumpet`, `realkick`, `realsnare`, `rimclick`, `realhat`, `openhat`, `realride`, `brushhit`, `brushstir`, `handclap`, `fingersnap`, `realshaker`, `claves`, `bongo`, `realconga`, and `slitdrum`.
+
+Every provenance record lives in `samples/SOURCES.md`. Multi-take percussion instruments cycle naturally across recordings by default; append `:N` (such as `'realsnare:2'` or `'realkick:0'`) to pin a specific take.
+
+<Playable title="Built-in CC0 1.0 ensemble with pinned takes (realsnare:2)" viz="punchcard">
+```js
+tempo(96)
+key('G dorian')
+bars(4)
+seed(15)
+
+piano: harmony('<Gm9 C13 Fmaj9 D7sus4>')
+  .voice('grand')
+  .rhythm('x ~ ~ x ~ ~ x ~')
+  .room(0.3)
+  .gain(-4)
+  .color('#ff5a1f')
+  .show('punchcard')
+
+bass: note('<[1 ~ 5 ~] [4 ~ 1 ~] [b7 ~ 4 ~] [5 ~ 1 ~]>')
+  .voice('doublebass')
+  .octave(2)
+  .gain(-4)
+  .color('#34d399')
+
+horn: note('<[~ 1 3 5] [~ 6 5 4] [~ 3 2 1] [~ 5 4 2]>')
+  .voice('tenorsax')
+  .room(0.36)
+  .pan(-0.2)
+  .gain(-5)
+  .color('#a78bfa')
+
+kit: stack(
+  s('realkick:0 ~ realsnare:2 ~').gain(-3),
+  beat('realhat', 'x*8').force(perlin.range(0.3, 0.65)).pan(0.24),
+  beat('fingersnap', '~ ~ ~ o').room(0.5).pan(-0.25).gain(-7)
+).color('#fbbf24')
+```
+</Playable>
+
+### Loading Your Own Recordings (`samples()` / `registerSamples()`)
+
+You can register custom WAV URLs, `ArrayBuffer`s, or `Int16Array` buffers under any name so they work seamlessly inside `beat()`, `s()`, and `.voice()` in both Studio and Node:
+
+```js
+// Inside a zero-boilerplate song file (Studio or compileSong):
+samples({
+  glassbell: '/samples/glassbell.wav',
+  woodtap: ['/samples/woodtap-1.wav', '/samples/woodtap-2.wav'],
+})
+
+bell: note('D5 ~ A4 F4').voice('glassbell').room(0.5)
+taps: s('woodtap:0 ~ woodtap:1 ~')
+```
+
+Or programmatically from an ES module:
+
+```js
+import { registerSamples } from 'foley'
+
+await registerSamples(
+  { glassbell: './audio/glassbell.wav' },
+  { base: import.meta.url },
+)
+```
+
+---
+
+## 7. Full Song Showcase — "Quiet glass"
+
+A complete 30-second solemn dark-intimate ballad in D minor (`66 BPM`, `8 bars`), bringing together zero-boilerplate song settings, `section()`, shared `harmony()`, CC0 1.0 recordings (`parlor`, `cello`, `fingersnap`), synths (`subbass`, `boomKick`, `tapechoir`, `crackle`), dynamic filter curves, stereo `.split()`, sidechain `.duck()`, and visual functions.
+
+<Playable title="Quiet glass — 30-second solemn ballad in D minor" viz="punchcard">
+```js
+// "Quiet glass" — 30-second solemn dark-intimate ballad in D minor. 100% original.
+tempo(66)
+key('D minor')
+bars(8)
+seed(19)
+level(-18)
+end(true)
+
+dust: beat('crackle', 'o')
+  .highpass(320).cutoff(4200)
+  .gain(-19)
+  .hide()
+
+section('Empty room', { bars: 4 }, () => {
+  let chords = harmony('<Dm9 Bbmaj7 Gm9 A7sus4>')
+
+  piano: chords
+    .voice('parlor')
+    .rhythm('x ~ ~ ~ ~ ~ o ~').length(1.3)
+    .cutoff(curve(1250, 2600, 4)).force(perlin.range(0.45, 0.62))
+    .pan(-0.14).room(0.52).gain(-3)
+    .color('#ff5a1f')
+    .show('punchcard')
+
+  glass: note('<[~ ~ A4 F4] [E4 - ~ D4] [~ ~ G4 F4] [E4 - D4 ~]>')
+    .voice('felt')
+    .length(1.2).force(0.52).cutoff(3100)
+    .pan(0.18).room(0.58).gain(-6)
+    .color('#38bdf8')
+
+  snap: beat('fingersnap', '~ ~ x ~')
+    .bars(2, 4).cutoff(5600)
+    .echo(2, 3 / 16, 0.28).pan(0.24).room(0.8).gain(-8)
+    .color('#fbbf24')
+})
+
+section('Under the floor', { bars: 4 }, () => {
+  let chords = harmony('<Dm9 Bbmaj7 Gm9 A7b9>')
+
+  piano: chords
+    .voice('parlor')
+    .rhythm('x ~ ~ ~ o ~ ~ ~').length(1.3)
+    .cutoff(sine.range(1400, 2600).slow(4)).force(perlin.range(0.48, 0.65))
+    .pan(-0.14).room(0.54).gain(-3)
+    .color('#ff5a1f')
+    .show('punchcard')
+
+  bass: note('<D2 Bb1 G1 A1>')
+    .voice('subbass')
+    .length(1.05).cutoff(240).glide(0.18).attack(0.06).gain(-4)
+    .color('#34d399')
+    .show('scope')
+
+  drums: stack(
+    beat('boomKick', 'x ~ ~ ~ | x ~ ~ o').cutoff(175).gain(-5).duck(['piano-2', 'cello', 'choir'], 0.36),
+    beat('fingersnap', '~ ~ x ~').cutoff(5800).echo(2, 3 / 16, 0.28).pan(0.24).room(0.82).gain(-7)
+  ).color('#fbbf24')
+
+  cello: note('<[A3 - G3 F3] [F3 - ~ ~] [Bb3 - A3 G3] [E3 - - ~]>')
+    .voice('cello')
+    .length(1.15).attack(0.3).cutoff(2200)
+    .pan(-0.26).room(0.6).gain(-5)
+    .color('#f472b6')
+
+  choir: chords
+    .voice('tapechoir')
+    .length(1.1).attack(0.45).cutoff(curve(900, 2400, 4))
+    .split(p => p.late(0.02))
+    .room(0.75).gain(-10)
+    .color('#a78bfa')
+    .show('spiral')
+
+  glass: note('<[~ ~ D5 C5] [A4 - ~ ~] [~ ~ Bb4 A4] [E4 - ~ ~]>')
+    .voice('felt')
+    .length(1.2).force(0.48).cutoff(3000)
+    .pan(0.2).room(0.64).gain(-7)
+    .color('#38bdf8')
+})
+```
+</Playable>
