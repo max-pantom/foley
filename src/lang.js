@@ -140,6 +140,8 @@ export function compileSong(source, { url, filename } = {}) {
   const prelude = {
     tempo: bpm, bpm, key: timeSetting('key'), bars, length: bars,
     seed: setting('seed'), level: setting('level'), end: setting('end'), room: setting('room'),
+    space: setting('space'), human: setting('human'), drift: setting('drift'), rubato: setting('rubato'), ritard: setting('ritard'),
+    arc: (value) => { options.arc = { ...options.arc, ...value }; },
     swing: (amount, on = 8) => Object.assign(options, { swing: amount, swingOn: on }),
     samples: (spec) => {
       const pending = registerSamples(spec, { base: url?.startsWith?.('foley:') ? undefined : url });
@@ -148,14 +150,15 @@ export function compileSong(source, { url, filename } = {}) {
       return pending;
     },
     note, n: note, harmony, chord: harmony, beat, drum: beat, s: (pat) => beat('drums', pat),
-    wave, synth, stack, track, section, all, master: all,
+    wave, synth, stack, track, section, all,
+    master: (value) => (typeof value === 'function' ? all(value) : setting('master')(value)), // a mastering preset, or a change to every track
     sine, cosine, saw, ramp, triangle, tri: triangle, square, perlin, random, rand: random, curve,
     rev: (part) => part.rev(), fast: transform('fast'), slow: transform('slow'),
     add: transform('add'), octave: transform('octave'), pan: transform('pan'),
     __named: (name) => ({ set part(handle) { track(name, handle); } }),
     __literal: (text, start) => literal(source, text, start),
   };
-  new Function(...Object.keys(prelude), `"use strict";\n${rewrite(source)}\n`)(...Object.values(prelude));
+  new Function(...Object.keys(prelude), `"use strict";\n{\n${rewrite(source)}\n}`)(...Object.values(prelude));
   const clip = jam(options, (j) => {
     const context = { ids: new Set(), parts: [] };
     commands.forEach((run) => run(j, context));

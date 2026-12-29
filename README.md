@@ -105,6 +105,16 @@ Explore available instruments and musical styles:
 
 Every recorded instrument in `samples/` is CC0 1.0 Universal (public domain), with repository, commit, original file path and licence recorded in [`samples/SOURCES.md`](samples/SOURCES.md) and `samples/sources.json`.
 
+## Space, performance and export
+
+Try [Vigil](docs/LANGUAGE.mdx#make-it-solemn-or-cinematic) for a complete piano and cello song. Studio live playback approximates the exported master.
+
+- `space(name)` selects the jam space (default `room`). The generated impulses are not recordings of real rooms. `SPACES` lists decay in seconds, pre-delay and wet amount. Defaults (decay / wet) are chamber 1.1 / .16, plate 1.8 / .17, stage 2.2 / .20, hall 2.8 / .23 and cathedral 5.5 / .26. `spaceOf(value)` resolves a name or options and returns null for legacy-only rooms. `sound()` and `music()` retain their original hall.
+- `impulse(name, { secs, seed })` returns cached 48 kHz stereo arrays (seed 1). `convolve({ L, R }, ir)` returns just the reflections, including the tail. In a scene, `room: 'stage'` shares one space across effects. Set cue `room: 0` to keep a cue out.
+- `master(clip, options, { loop })` runs before loudness adjustment in `finish`. Choose a name from `MASTER_PRESETS` or override a preset’s compression, warmth, shelves and width. Jam defaults to gentle, scene and finish to none. `wav(clip)` writes 24-bit stereo PCM. `wav(clip, { bits: 16 })` adds seeded triangular dither.
+- The recordings occupy about 152 MiB. The stereo grand has three force layers and the stereo parlor upright has two. Inside `sound()`, `s.sample('grand', { note: 'D4' })` returns a chainable layer. Stereo layers use `y` and `y2` for left and right through processing and mixing.
+- `measureClip(clip)` reports seam jumps, dynamics, air, width, correlation, tail and true peak. `score(clip, { target })` returns a total out of 100, parts and notes. Scores measure fit to a target and do not judge taste. In Node, import `takes` from `foley/src/takes.js`. `takes(make, { count, target })` calls `make(seed)` and ranks `{ seed, score }` highest first.
+
 ## Commands
 
 Run any command from this folder with `node bin/foley.js <command>`:
@@ -115,6 +125,7 @@ Run any command from this folder with `node bin/foley.js <command>`:
 | `instruments [group]` | Lists all recorded CC0, synth and built-in instruments, or filters by source, group, or keyword. |
 | `styles [name]` | Lists musical styles, or prints progressions, groove patterns, tips and starter code for one genre. |
 | `scan <video, page.html or game folder>` | Finds the moments that may need a sound, and the ones best left silent. |
+| `takes <file> --count 4 --target film --out best.wav` | Rank seeds 1 through count (1..64) and write a new WAV. Defaults shown. Also accepts ambient, beat or sfx. |
 | `render <sound.js>` | Runs the code, writes the WAV, the report and a spectrogram picture, and puts the sound on the video. |
 | `check <sound.js>` | Runs the code and prints the report. Writes nothing. |
 | `review <sound.js>` | Opens a page where you can listen to each cue in a scene and adjust it. |
@@ -178,7 +189,7 @@ The tests render real sound and check the results. Some tests need ffmpeg (video
 ## Limits
 
 - **Nobody has listened yet.** The report measures loudness, timing, brightness and clashes, and catches technical mistakes. It cannot say whether a sound feels right.
-- **No AI audio model.** All audio comes from deterministic code plus the bundled CC0 1.0 instrument recordings (`samples/SOURCES.md`). Speech or arbitrary real-world audio clips are out of reach.
+- **No AI audio model.** All audio comes from deterministic code plus the bundled CC0 1.0 instrument recordings (`samples/SOURCES.md`). You can supply your own WAV recordings.
 - **The agent cannot hear either.** It reads the report and looks at the spectrogram, then fixes what they show — or opens the Studio / review page for you to listen.
 - **Video needs ffmpeg.** HTML scans need Playwright and give times, not a finished page. The WAV is not joined to the page for you.
 - **Same input, same sound.** Every random choice comes from a seed, so a re-render gives the same result.

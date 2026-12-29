@@ -111,11 +111,14 @@ export default scene({ length: 6 }, [   // for a video: scene({ video: 'clip.mp4
 
 Only these can be imported: '${NAME}', your own files ('./parts.js', .json) and a few harmless node: modules (node:fs reads inside the project folder only). No network, no packages, no writing files. Math.random() is blocked: use \`s.R()\` (0..1, seeded) inside sounds.
 
-## Commands (MCP has \`scan\`, \`render\`, \`check\`, \`review\`, \`kit\`, \`docs\`, \`studio\`)
+\`wav(clip)\` writes 24-bit stereo PCM. Use \`wav(clip, { bits: 16 })\` for dithered 16-bit. Game kits are exported at 16 bits to stay small.
+
+## Commands (MCP has \`takes\`, \`scan\`, \`render\`, \`check\`, \`review\`, \`kit\`, \`docs\`, \`studio\`)
 - \`${NAME} scan <page.html | video | game-folder>\` moments that may need a sound, and which to leave silent
 - \`${NAME} render sound.js [--video clip.mp4] [--keep-audio]\` writes the WAV, report.json, spectrogram.png and the video with sound. \`--code '...'\` or \`-\` (stdin) with \`--dir\` also works
+- \`foley takes song.js --count 4 --target film --out best.wav\` ranks seeds 1..count (1..64), writes the winner. Other targets: ambient, beat, sfx.
 - \`${NAME} check sound.js\` the report only, writes nothing
-- \`${NAME} studio [file.js | dir]\` live-coding browser Studio with visualizers, interactive \`/docs\` MDX guide and hot-reload on save (\`--export out.html\` builds a standalone file)
+- \`foley studio [file.js | dir]\` plays songs live.
 - \`${NAME} review sound.js\` a page where a person listens, moves and adjusts cues in a \`scene()\` (\`--export out.html\` makes one file to send)
 - \`${NAME} kit sound.js\` game sounds as WAV files
 - \`${NAME} instruments [group]\` list recorded CC0, synth and built-in instruments (or filter by group/search)
@@ -123,10 +126,7 @@ Only these can be imported: '${NAME}', your own files ('./parts.js', .json) and 
 - \`${NAME} docs [topic]\`, \`${NAME} mcp\`
 The output goes to \`<name>-out/\` inside the project folder (\`out\` changes it).
 
-## Making live music with jam() & Studio
-1. Read topics \`jam\`, \`theory\`, \`styles\` and \`instruments\` (and \`docs/LANGUAGE.mdx\` for the clean labeled language).
-2. Write a song in clean labeled syntax or \`jam()\` using CC0 recorded instruments, synths (or \`.synth({...})\`), voice-led chords, signals, visual functions (\`.color()\`, \`.show()\`), and sections.
-3. Run \`check\` (or \`render\`) and fix any report notes, then open \`studio\` so the person can press Play and hear saved edits live-reload on the next bar boundary.
+For songs see \`jam\`, \`theory\`, \`styles\` and \`instruments\`.
 
 ## Adding sound to a video
 1. \`scan\` the video, then LOOK at the frame pictures it lists. What is on screen decides the sound; the list only says when something moves.
@@ -155,6 +155,8 @@ The code builds layers with \`s\`; they are added together, levelled, and put in
 Options: \`level\` is the loudness of the loudest moment in LUFS (default -18; -24 is small, -14 is big), \`room\` (default 'room', topic "rooms"), the feel settings (topic "feel").
 
 ### Layers
+Stereo layers keep both channels. \`s.sample(name, { at: 0, note: 60, vel: 0.8, secs: 1, start: 0 })\` plays a recording. start skips seconds (0..600), duration 0 < secs <= 600.
+
 | layer | what it is | options |
 |---|---|---|
 | \`s.noise(secs, o)\` | air, wind, hiss, cloth, breath | ${l.noise}. color: ${l.color} |
@@ -236,8 +238,14 @@ export default scene({ length: 4 }, [
   jam: (l) => `## jam(options, code) & Clean Song Syntax: live-coded pattern music
 \`jam({ ${l.jam} }, (j) => { ... })\` — one cycle is one bar. Loops by default (\`end: true\` lets tails ring). Works standalone, in \`scene()\`, \`kit()\`, and Studio.
 
-### Clean zero-boilerplate syntax (\`docs/LANGUAGE.mdx\`, interactive at \`/docs\` in Studio)
-In Studio or \`compileSong(code)\`, skip imports/exports: \`tempo(96)\`, \`key('D dorian')\`, \`bars(8)\`, \`seed(7)\`, \`swing(0.56, 16)\`, \`samples({ name: url })\`, \`let chords = harmony('<Dm9 G13>')\`, labeled tracks (\`piano: chords.voice('parlor').rhythm('x ~ ~ x ~ ~ x ~').color('#ff5a1f').show('punchcard')\`), \`note()\`, \`beat(inst, pat)\`, \`s('realkick ~ realsnare:2 ~')\`, \`wave('saw', pat)\`, \`synth({ wave, unison, ... }, pat)\`, \`stack(...)\`, \`section(name, opts, fn)\`, \`all(fn)\`.
+### Song settings
+In Studio or \`compileSong(code)\`, write \`tempo(96)\`, \`key('D minor')\`, \`bars(8)\` and labeled tracks. See docs/LANGUAGE.mdx for a solemn song.
+Use these settings as calls, jam options or j methods:
+- \`space\` defaults to room. Choose chamber, plate, stage, hall or cathedral (generated impulses, no room recordings), or { type, secs, wet } (0 < secs <= 60, wet 0..1). Override per part with \`.space(name)\`. \`.room(x)\` sends 0..2 (global room 0.12 before instrument scaling).
+- \`human\` 0..1 (0.3), \`drift\` 0..1 follows human (up to 11 ms). \`rubato\` 0..1 breathes over four bars, \`ritard\` slows the last 0..64 bars (no loop). Both default 0.
+- \`arc({ tension, density, brightness })\` shapes force and gain, weak offbeats and cutoff. Each takes 0..1 (neutral 0.5), a signal or [start,end] across the song.
+- \`master\` none, gentle (jam default), film, loud or { preset, glue, warmth, air, low, width } (glue/warmth 0..1, shelves -12..12 dB, width 0..2).
+- \`.behind(ms)\` -100..200 (15), \`.roll(ms)\` -500..500 (60, negative rolls down), \`.pedal()\` holds to chord change or bar line, \`.legato()\` overlaps and softens, \`.swell()\` rises then falls (both 0..1, default 0.5 when called). Section \`fade\` ramps entering and leaving instruments over 0..bars (0).
 
 ### Builder \`j\`
 - \`j.play(inst, pattern, { ${l.play} })\` any recorded (pin take with \`'realsnare:2'\`), synth, wave, built-in, or \`'drums'\`
@@ -262,7 +270,7 @@ In Studio or \`compileSong(code)\`, skip imports/exports: \`tempo(96)\`, \`key('
 \`\`\`js
 import { jam, sine, perlin, curve } from '${NAME}';
 
-export default jam({ name: 'night walk', bpm: 96, key: 'G dorian', swing: 0.56, swingOn: 16, bars: 8, seed: 4 }, (j) => {
+export default jam({ name: 'night walk', level: -18, bpm: 96, key: 'G dorian', swing: 0.56, swingOn: 16, bars: 8, seed: 4 }, (j) => {
   const chords = '<Gm9 C13 Fmaj9 D7sus4>';
   j.section('intro', { bars: 4 }, (j) => {
     j.play('grand', chords).hits('x ~ ~ x ~ ~ x ~').lowpass(curve(700, 2800, 4)).room(0.3).gain(-4);
@@ -386,14 +394,11 @@ ${catalog()}
 Built-in expression flags — slide: ${names((i) => i.glides).join(', ')}; grow (<): ${names((i) => i.holds).join(', ')}; vibrato (~): ${names((i) => i.sings).join(', ')}.`,
 
   studio: () => `## Studio: real-time live coding & interactive \`/docs\` guide
-Launch via CLI (\`${NAME} studio [file.js | dir] [--port N] [--no-open] [--export out.html]\`) or MCP \`studio\` tool (\`path\`, \`open: true\`).
-- **Playback & live-reload**: runs zero-boilerplate labeled songs and \`jam()\` files; saved edits hot-reload on the next bar boundary without stopping audio.
-- **Mini-notation & visuals**: syntax highlighting with live active-token glow (\`ev.src\`), plus \`PUNCH\` (labeled blocks from \`.color()\`/\`.label()\`/\`.show()\`), \`SPLIT\`, \`CYCLE\`, \`ROLL\`, \`SCOPE\`.
-- **Interactive \`/docs\` MDX guide**: open \`GUIDE / MDX\` (\`/docs\`) to edit and play every \`docs/LANGUAGE.mdx\` example live with inline visualizers.
-- **Mixer & export**: per-part mute/solo, instrument drawer with audition, and standalone HTML export (\`--export out.html\`).`,
+\`foley studio [file.js | dir]\` or MCP \`studio\`. Edit and play examples at \`/docs\`. Saved edits reload on the next bar boundary. Live playback approximates the exported master. Use \`--export out.html\` for a standalone page.`,
 
   scene: (l) => `## scene(options, cues): everything on one timeline
 \`scene({ ${l.scene} }, [[seconds, clip, cueOptions], ...])\`
+- \`room\` shares a generated space across effects only (off by default). \`send\` 0..2 replaces its wet amount. Cue \`room\` 0..2 multiplies it (1). \`master\` defaults to none.
 - \`length\` in seconds. Leave it out: the video's length, or else the end of the last cue
 - \`video\` a file name next to sound.js
 - \`duck\` dB the music dips under each effect (default 5). \`level\` LUFS of the whole (default -16)
@@ -475,6 +480,8 @@ Takes never play twice in a row. A sound that is not made yet is silent. play() 
 \`${NAME} kit sound.js\` writes \`<name>_<take>.wav\` for every take, \`sounds.json\`, \`FoleyKit.cs\` (Unity) and \`foley_kit.gd\` (Godot), with the steps written at the top of each. The browser can also \`load('./folder/')\` those files.`,
 
   report: () => `## Reading the report
+\`phase\` opposing channels, \`seam\` sudden jump up in level, \`flat\` little dynamic change, \`air\` weak highs, \`narrow\` near mono, \`tail\` abrupt ending.
+\`measureClip(clip)\` measures these and true peak. \`score(clip, { target })\` returns { total, parts, notes }. Scores measure fit (0..100), never taste.
 Per cue: \`at\` where you put it, \`heard\` when it is actually heard, \`lasts\`, \`LUFS\` loudness in the finished clip, \`phone\` dB change on a phone speaker, \`brightness\` (Hz and a word), \`notes\`.
 Above that: loudness (aim near -16 LUFS for video), true peak (kept at -1 dBTP), how much the limiter takes off, effects per second, longest silence, tone balance.
 Each problem comes with a Fix line. The codes:

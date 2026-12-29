@@ -1,6 +1,6 @@
 // jam(options, code): music as live code. Text patterns (pattern.js) say when, chain methods say how, one cycle is one bar.
 // Nothing is rendered until somebody asks for audio. renderBars() is linear and depends only on absolute bar time, so windows laid
-// end to end (tails added) equal the full render. Pure maths, browser safe.
+// end to end (tails added) equal the full render. Timing feel, tempo, arc and seams are worked out in perform.js. Browser safe.
 import { SR, Sound, bounce, reverb, rng, hash, db, clamp, checkOptions, pick } from './dsp.js';
 import { INSTRUMENTS, LEVEL, SEND } from './instruments.js';
 import { chord as readChord, voicing, loudness, note as readNote, CHORD } from './music.js';
@@ -8,6 +8,9 @@ import { finish } from './core.js';
 import { keyOf, degree, roman, ROMAN, NAMES } from './theory.js';
 import * as synthMod from './synths.js';
 import { SAMPLED, SAMPLE_LEVEL, SAMPLE_SEND, sample } from './samples.js';
+import { SPACES, spaceOf, impulse, convolve } from './space.js';
+import { master as processMaster } from './master.js';
+import { tempoMap, driftAt, readArc, tensionGain, tensionForce, brightScale, brightCut, playsAt, seamGain } from './perform.js';
 import { Fr, parse, cycleOf, fastCycle, held, atoms, period, euclid, chance, patternError, Signal, curve } from './pattern.js';
 
 const { SYNTHS, SYNTH_LEVEL, synthInfo } = synthMod;
@@ -26,9 +29,16 @@ export function instruments() {
   for (const [name, x] of Object.entries(SAMPLED)) out[name] = { group: x.group, about: x.about, drum: !!x.drum, from: 'sample' };
   return out;
 }
+const HELD = ['strings', 'pad', 'brass', 'tapechoir', 'tapestrings']; // built-ins and synths that hold a note like a section does
 function player(name) {
+  const found = playerOf(name);
+  if (found) found.sustained = !found.drum && (Object.hasOwn(SAMPLED, name) ? SAMPLED[name].kind === 'sustain' || found.kind === 'sustain' : HELD.includes(name) || ['pad', 'pads'].includes(synthInfo[name]?.group));
+  return found;
+}
+function playerOf(name) {
   if (Object.hasOwn(SAMPLED, name)) {
-    return { f: sample(name), drum: !!SAMPLED[name].drum, bass: SAMPLED[name].group === 'bass' || SAMPLED[name].kind === 'bass', level: SAMPLE_LEVEL[name] ?? (SAMPLED[name].drum ? -18 : -20), send: SAMPLE_SEND[name] ?? 1, takes: true };
+    const f = sample(name);
+    return { f, kind: f.holds ? 'sustain' : undefined, drum: !!SAMPLED[name].drum, bass: SAMPLED[name].group === 'bass' || SAMPLED[name].kind === 'bass', level: SAMPLE_LEVEL[name] ?? (SAMPLED[name].drum ? -18 : -20), send: SAMPLE_SEND[name] ?? 1, takes: true };
   }
   if (Object.hasOwn(SYNTHS, name)) { const f = SYNTHS[name], group = synthInfo[name]?.group; return { f, drum: !!(f.drum || group === 'drums'), bass: group === 'bass', level: SYNTH_LEVEL[name] ?? -20, send: SEND[name] ?? (group === 'bass' || group === 'drums' ? 0.3 : 1) }; }
   if (Object.hasOwn(INSTRUMENTS, name)) return { f: INSTRUMENTS[name], drum: !!INSTRUMENTS[name].drum, bass: BUILT[name]?.[0] === 'bass', level: LEVEL[name] ?? -20, send: SEND[name] ?? 1, built: true };
@@ -102,7 +112,7 @@ function meaning(word, { drum, kit, chordal, names }) {
 // ---------- numbers that may move ----------
 const KNOBS = { // name: [low, high]
   force: [0, 1], gain: [-60, 24], pan: [-1, 1], width: [0, 3], attack: [0, 4], decay: [0.005, 30], sustain: [0, 1], release: [0, 10], length: [0, 2],
-  lowpass: [20, 20000], highpass: [20, 20000], bandpass: [20, 20000], q: [0.1, 30], drive: [0, 20], crush: [1, 16], fm: [0, 20], detune: [0, 100], vibrato: [0, 1], tremolo: [0, 1], glide: [0, 2], wah: [0, 1], phaser: [0, 1], chorus: [0, 1], stutter: [1, 32], room: [0, 2], rate: [0.01, 40],
+  lowpass: [20, 20000], highpass: [20, 20000], bandpass: [20, 20000], q: [0.1, 30], drive: [0, 20], crush: [1, 16], fm: [0, 20], detune: [0, 100], vibrato: [0, 1], tremolo: [0, 1], glide: [0, 2], wah: [0, 1], phaser: [0, 1], chorus: [0, 1], stutter: [1, 32], room: [0, 2], rate: [0.01, 40], behind: [-100, 200], roll: [-500, 500], legato: [0, 1], swell: [0, 1],
 };
 function value(where, v, [lo, hi] = [-1e6, 1e6], seed = 0) { // a number, a signal or pattern text -> t => number
   const check = (x) => { if (!(x >= lo && x <= hi)) throw new Error(`${where} goes from ${lo} to ${hi}, got ${x}`); return x; };
@@ -121,23 +131,6 @@ function value(where, v, [lo, hi] = [-1e6, 1e6], seed = 0) { // a number, a sign
     return (t) => { for (let c = Math.floor(t + 1e-9), back = 0; back < 16; back++, c--) { const x = steps(c).findLast((y) => y[0] <= t + 1e-9); if (x) return x[1]; } return +atoms(tree)[0].value; };
   }
   throw new Error(`${where} takes a number, a signal like sine.range(a, b), or pattern text like '<1 2>', got ${v === null ? 'null' : typeof v}`);
-}
-
-// ---------- tempo ----------
-function tempoMap(start, changes, meter) {
-  const segs = [{ x: 0, s: 0, bpm: start, k: 0 }], beatSecs = 60 * meter;
-  const inside = (g, x) => (g.k ? (beatSecs / g.k) * Math.log((g.bpm + g.k * (x - g.x)) / g.bpm) : ((x - g.x) * beatSecs) / g.bpm);
-  const add = (x, bpm, k) => { const g = segs.at(-1), s = g.s + inside(g, x); if (x <= g.x) segs.pop(); segs.push({ x, s, bpm, k }); };
-  let now = start;
-  for (const c of [...changes].sort((a, b) => a.at - b.at)) {
-    if (c.over > 0) { add(c.at, now, (c.bpm - now) / c.over); add(c.at + c.over, c.bpm, 0); } else add(c.at, c.bpm, 0);
-    now = c.bpm;
-  }
-  const last = (key, v) => { for (let i = segs.length - 1; i > 0; i--) if (segs[i][key] <= v) return segs[i]; return segs[0]; };
-  return {
-    timeOf: (bar) => { const g = last('x', bar); return g.s + inside(g, bar); },
-    barOf: (secs) => { const g = last('s', secs), d = secs - g.s; return g.x + (g.k ? (g.bpm * (Math.exp((d * g.k) / beatSecs) - 1)) / g.k : (d * g.bpm) / beatSecs); },
-  };
 }
 
 // ---------- voices: each different note is made once ----------
@@ -214,15 +207,23 @@ function shape(voice, ev, when) { // when(i) -> the bar (counted like the part's
     mine();
     const a = has('attack') ? at('attack') * SR : 0, s = has('sustain') ? at('sustain') : has('decay') ? 0 : 1, d = (has('decay') ? at('decay') : 0.2) * SR, off = ev.secs * SR, rel = has('release') ? Math.max(48, at('release') * SR) : 0;
     for (const c of [y.L, y.R]) for (let i = 0; i < c.length; i++) {
-      let g = i < a ? i / a : s + (1 - s) * Math.exp((-3 * (i - a)) / d);
+      if (s === 1 && i >= a && !(rel && i > off)) { if (!rel || i >= off) break; i = Math.max(i, Math.floor(off)); continue; } // nothing to do until the note is let go
+      let g = i < a ? i / a : s === 1 ? 1 : s + (1 - s) * Math.exp((-3 * (i - a)) / d);
       if (rel && i > off) g *= Math.max(0, 1 - (i - off) / rel) ** 2;
       c[i] *= g;
     }
   }
   if (has('drive') && at('drive') > 0) { mine(); const g = 1 + 4 * at('drive'), back = g ** -0.6; for (const c of [y.L, y.R]) for (let i = 0; i < c.length; i++) c[i] = Math.tanh(c[i] * g) * back; }
   if (has('crush')) { mine(); const step = 2 ** (1 - at('crush')) / 2; for (const c of [y.L, y.R]) for (let i = 0; i < c.length; i++) c[i] = Math.round(c[i] / step) * step; }
-  const q = has('q') ? p.q.v : () => 0.75;
-  for (const [k, type] of [['highpass', 1], ['lowpass', 0], ['bandpass', 2]]) if (has(k)) { mine(); filter(y, type, (i) => p[k].v(when(i)), clamp(q(onset), 0.1, 30)); }
+  const q = has('q') ? p.q.v : () => 0.75, bright = brightScale(ev.bright);
+  for (const [k, type] of [['highpass', 1], ['lowpass', 0], ['bandpass', 2]]) if (has(k)) { mine(); const by = k === 'lowpass' ? bright : 1; filter(y, type, (i) => p[k].v(when(i)) * by, clamp(q(onset), 0.1, 30)); }
+  const dark = has('lowpass') ? null : brightCut(ev.bright);
+  if (dark !== null) { mine(); filter(y, 0, () => dark, 0.7); }
+  if (ev.soft > 0) { mine(); const n = Math.min(y.L.length, Math.round(ev.soft * SR)); for (const c of [y.L, y.R]) for (let i = 0; i < n; i++) c[i] *= 0.5 - 0.5 * Math.cos((Math.PI * i) / n); }
+  if (ev.swell > 0) { // a hairpin: grows to the middle of the note and eases off
+    mine(); const depth = 0.85 * ev.swell, len = ev.secs * SR;
+    for (let i = 0, { L, R } = y; i < L.length; i++) { const g = 1 - depth * (1 - Math.sin(Math.PI * Math.min(1, i / len))); L[i] *= g; R[i] *= g; }
+  }
   if (has('wah') && at('wah') > 0) {
     mine(); const depth = at('wah'), speed = rate('wah', 2), wet = copy(y);
     filter(wet, 2, (i) => 350 * 8 ** (0.5 - 0.5 * Math.cos(TAU * speed * (when(i) - 0))), 4);
@@ -241,7 +242,7 @@ function shape(voice, ev, when) { // when(i) -> the bar (counted like the part's
   if (has('tremolo') && at('tremolo') > 0) { mine(); const depth = at('tremolo'), speed = rate('tremolo', 5); for (const c of [y.L, y.R]) for (let i = 0; i < c.length; i++) c[i] *= 1 - depth * (0.5 - 0.5 * Math.cos((TAU * speed * i) / SR)); }
   if (has('width')) {
     const w = at('width'), extra = w > 1 ? 480 : 0; mine(extra);
-    const { L, R } = y, mid = w > 1 ? Float32Array.from(L, (x, i) => (x + R[i]) / 2) : null;
+    const { L, R } = y, mid = w > 1 ? new Float32Array(L.length) : null; if (mid) for (let i = 0; i < mid.length; i++) mid[i] = (L[i] + R[i]) / 2;
     for (let i = 0; i < L.length; i++) { const m = (L[i] + R[i]) / 2; let s = ((L[i] - R[i]) / 2) * w; if (mid && i >= 432) s += mid[i - 432] * (w - 1) * 0.35; L[i] = m + s; R[i] = m - s; }
   }
   return y;
@@ -455,6 +456,13 @@ class Part {
   glide(seconds = 0.08) { return this._knob('glide', seconds); }
   stutter(n = 4) { return this._knob('stutter', n); }
   room(v = 0.3) { return this._knob('room', v); }
+  /** This part in another space: a name like 'cathedral' or { type, secs, wet }. .room(x) says how much goes there. */
+  space(name) { this._root.space = readSpace(name); return friendlyOf(this); }
+  behind(ms = 15) { return this._knob('behind', ms); }
+  roll(ms = 60) { return this._knob('roll', ms); }
+  pedal(on = true) { return this._map((h) => ({ ...h, o: { ...h.o, pedal: !!on } })); }
+  legato(x = 0.5) { return this._knob('legato', x); }
+  swell(x = 0.5) { return this._knob('swell', x); }
   echo(times = 3, bars = 3 / 16, feedback = 0.5) {
     if (!(Number.isInteger(times) && times >= 0 && times <= 32)) throw new Error(`.echo(times, bars, feedback): times is a whole number from 0 to 32, got ${times}`);
     if (!(bars > 0 && bars <= 4) || !(feedback >= 0 && feedback <= 1)) throw new Error(`.echo(times, bars, feedback): bars is above 0 up to 4 (3/16 is a dotted eighth) and feedback is 0 to 1, got ${bars}, ${feedback}`);
@@ -476,15 +484,27 @@ class Part {
 const PROXIES = new WeakMap();
 const friendlyOf = (part) => { let p = PROXIES.get(part); if (!p) PROXIES.set(part, (p = friendly(part, 'method on a part'))); return p; };
 
+// ---------- where the band plays ----------
+function readSpace(value) { // -> { key, type, the settings of an old room or of a new space }
+  const s = spaceOf(value), o = s ?? (typeof value === 'string' ? { type: value } : value);
+  return { ...o, key: JSON.stringify(o), old: !s };
+}
+
 // ---------- jam ----------
-const OPTIONS = ['name', 'bpm', 'key', 'swing', 'swingOn', 'bars', 'meter', 'seed', 'room', 'level', 'human', 'loop', 'end'];
+const OPTIONS = ['name', 'bpm', 'key', 'swing', 'swingOn', 'bars', 'meter', 'seed', 'room', 'level', 'human', 'loop', 'end', 'space', 'master', 'drift', 'rubato', 'ritard', 'arc'];
 const range = (where, v, lo, hi) => { if (!(typeof v === 'number' && v >= lo && v <= hi)) throw new Error(`${where} goes from ${lo} to ${hi}, got ${v}`); return v; };
 
 export function jam(options = {}, code) {
   checkOptions('jam()', options, OPTIONS);
   if (typeof code !== 'function') throw new Error("jam() is written jam({ bpm: 92, key: 'G dorian' }, (j) => { j.play('keys', '<Gm9 C13>'); j.play('kick', 'x*4') })");
-  const { name = 'jam', bpm = 100, key = 'C major', swing = 0.5, swingOn = 8, bars: asked, meter = 4, seed = 1, room = 0.12, level = -16, human = 0.3, end = false } = options, where = `jam "${name}"`;
-  const loop = options.loop ?? !end;
+  const { name = 'jam', bpm = 100, key = 'C major', swing = 0.5, swingOn = 8, bars: asked, meter = 4, seed = 1, room = 0.12, level = -16, end = false } = options, where = `jam "${name}"`;
+  let { human = 0.3, drift, rubato = 0, ritard = 0 } = options, hall = readSpace(options.space ?? 'room'), mastering = options.master ?? 'gentle', arcs = { ...options.arc };
+  const silence = { L: new Float32Array(0), R: new Float32Array(0) };
+  const checkMaster = (v) => { processMaster(silence, v); return v; };
+  const checkArc = (v) => { readArc(v, 1, 0); return v; };
+  checkMaster(mastering); checkArc(options.arc ?? {});
+  if (drift !== undefined) range(`${where}: drift`, drift, 0, 1);
+  range(`${where}: rubato`, rubato, 0, 1); range(`${where}: ritard (bars at the end that slow down)`, ritard, 0, 64);
   range(`${where}: bpm`, bpm, 20, 400); range(`${where}: swing (0.5 is straight)`, swing, 0.4, 0.8); range(`${where}: room`, room, 0, 2); range(`${where}: level`, level, -40, -6); range(`${where}: human`, human, 0, 1);
   if (![8, 16].includes(swingOn)) throw new Error(`${where}: swingOn is 8 or 16, got ${swingOn}`);
   if (!Number.isInteger(meter) || meter < 2 || meter > 12) throw new Error(`${where}: meter is the beats in a bar, 2 to 12, got ${meter}`);
@@ -511,7 +531,7 @@ export function jam(options = {}, code) {
       const read = new Map(words.map((a) => { const m = meaning(a.value, { drum: parseDrum, kit, chordal, names: (w) => own.get(w) }); if (typeof m === 'string') throw patternError(pattern, a.s, m); return [a, { ...m, s: a.s, e: a.e, token: a.value }]; }));
       const n = roots.filter((r) => r.inst === inst).length + 1, id = opts.id ?? (n > 1 ? `${inst}-${n}` : inst), partSeed = hash(`${seedNo} ${roots.length} ${inst}`);
       const leaf = held((c) => cycleOf(tree, c, partSeed).map((h) => (h.w.hold ? h : { ...h, w: read.get(h.w), vc: c, p: {}, o: {} })));
-      const root = { id, name: id, label: null, viz: null, inst, player: p, find, take, kit, drum: !!p.drum, color: COLORS[roots.length % COLORS.length], mute: false, solo: false, seed: partSeed, ops: 0, voices: Math.max(2, voices), voicing: { around: readNote(around), voices: Math.max(2, voices), open, root: withRoot }, bass: voices === 1, chords: words.some((a) => ['chord', 'roman'].includes(read.get(a).kind)), leaf, section, src: Object.hasOwn(opts, 'source') ? opts.source : findPattern(at, pattern, sources), targets: new Set(), ducks: false, periods: [period(tree)], led: [], events: new Map(), index: roots.length };
+      const root = { id, name: id, label: null, viz: null, inst, player: p, find, take, kit, drum: !!p.drum, color: COLORS[roots.length % COLORS.length], mute: false, solo: false, seed: partSeed, ops: 0, voices: Math.max(2, voices), voicing: { around: readNote(around), voices: Math.max(2, voices), open, root: withRoot }, bass: voices === 1, chords: words.some((a) => ['chord', 'roman'].includes(read.get(a).kind)), leaf, section, src: Object.hasOwn(opts, 'source') ? opts.source : findPattern(at, pattern, sources), targets: new Set(), ducks: false, periods: [period(tree)], led: [], events: new Map(), index: roots.length, space: null, seam: null, raw: new Map() };
       root.part = new Part(root, leaf);
       roots.push(root);
       return friendlyOf(root.part);
@@ -523,15 +543,23 @@ export function jam(options = {}, code) {
     },
     section: (title, o, f) => {
       if (typeof title !== 'string' || typeof f !== 'function') throw new Error("j.section is written j.section('verse', { bars: 8 }, (j) => { ... })");
-      checkOptions(`j.section("${title}")`, o, ['bars', 'from']);
+      checkOptions(`j.section("${title}")`, o, ['bars', 'from', 'fade']);
       if (!(Number.isInteger(o?.bars) && o.bars > 0)) throw new Error(`j.section("${title}") needs { bars: how many }`);
       if (section) throw new Error(`j.section("${title}") is inside "${section.name}". Close that one first`);
-      section = { name: title, from: o.from ?? next, bars: o.bars }; sections.push(section);
+      const fade = range(`j.section("${title}", { fade }): fade (bars)`, o.fade ?? 0, 0, o.bars);
+      section = { name: title, from: o.from ?? next, bars: o.bars, fade }; sections.push(section);
       try { f(j); } finally { next = section.from + section.bars; section = null; }
     },
     key: (k, { at = section?.from ?? 0 } = {}) => { range('j.key(name, { at }): at (a bar, from 0)', at, 0, 10000); keys.push({ at, key: keyOf(k) }); },
     bpm: (v, { at = section?.from ?? 0, over = 0 } = {}) => { range('j.bpm(value): bpm', v, 20, 400); range('j.bpm(value, { at }): at (a bar, from 0)', at, 0, 10000); range('j.bpm(value, { over }): over (bars)', over, 0, 1000); tempos.push({ at, bpm: v, over }); },
     tempo: (v, o) => api.bpm(v, o),
+    space: (v) => { hall = readSpace(v); },
+    master: (v) => { mastering = checkMaster(v); },
+    human: (v) => { human = range('j.human(x)', v, 0, 1); },
+    drift: (v) => { drift = range('j.drift(x)', v, 0, 1); },
+    rubato: (v) => { rubato = range('j.rubato(x)', v, 0, 1); },
+    ritard: (v) => { ritard = range('j.ritard(bars)', v, 0, 64); },
+    arc: (v) => { arcs = { ...arcs, ...checkArc(v) }; },
   };
   const j = friendly(api, 'j method');
   code(j);
@@ -540,9 +568,18 @@ export function jam(options = {}, code) {
 
   // ---------- time, key, form ----------
   const total = asked ?? (sections.length ? Math.max(...sections.map((s) => s.from + s.bars)) : Math.min(64, Math.max(1, ...roots.flatMap((r) => r.periods))));
-  const { timeOf, barOf } = tempoMap(bpm, tempos, meter);
+  if (ritard && options.loop) throw new Error(`${where}: loop cannot be used with ritard, because a loop has no ending`);
+  const loop = options.loop ?? !(end || ritard), wraps = !!(sections.length || loop);
+  const { timeOf, barOf } = tempoMap(bpm, tempos, meter, { rubato, ritard, total, wraps, seed: seedNo });
+  const arc = readArc(arcs, total, seedNo), strays = drift ?? human;
+  const form = [...sections].sort((a, b) => a.from - b.from), plays = (s, inst) => roots.some((r) => r.section === s && r.inst === inst);
+  for (const r of roots) { // at a seam with a fade, players who arrive grow in and players who leave die away
+    const s = r.section; if (!s?.fade) continue;
+    const i = form.indexOf(s), before = form[i - 1] ?? (loop ? form.at(-1) : null), after = form[i + 1] ?? (loop ? form[0] : null);
+    r.seam = { bars: s.bars, fade: s.fade, rise: !!before && !plays(before, r.inst), fall: !!after && !plays(after, r.inst) };
+  }
   keys.sort((a, b) => a.at - b.at);
-  const wrap = (c) => (sections.length || loop ? ((c % total) + total) % total : c);
+  const wrap = (c) => (wraps ? ((c % total) + total) % total : c);
   const keyAt = (bar) => keys.findLast((k) => k.at <= bar + 1e-9)?.key ?? keys[0].key;
   const local = (root, C) => { // -> [the part's own cycle number, how far that is from the song's] or null when the part is silent
     const s = root.section; if (!s) return [C, 0];
@@ -589,9 +626,9 @@ export function jam(options = {}, code) {
     const unit = (on === 16 ? 0.5 : 1) / meter, u = x / unit, w = Math.floor(u + 1e-7), f = Math.max(0, u - w);
     return (w + (f <= 0.5 ? f * 2 * amount : amount + (f - 0.5) * 2 * (1 - amount))) * unit;
   };
-  function eventsOf(root, C) {
-    const had = root.events.get(C); if (had) return had;
-    const out = [], place = local(root, C);
+  function writtenOf(root, C) { // the notes of one bar as written and played, before they are tied to their neighbours
+    const had = root.raw.get(C); if (had) return had;
+    const out = [], place = local(root, C), floor = timeOf(Math.floor(C / total) * total); // no note starts before its own time round
     if (place) {
       const [c, off] = place, haps = [...root.part._pat(c)].sort((a, b) => a.b.cmp(b.b));
       let count = 0;
@@ -600,6 +637,8 @@ export function jam(options = {}, code) {
         const bar = off + swung(onset, sw), dur = Math.max(1e-4, off + swung(h.e.value, sw) - bar), t = timeOf(bar), stepSecs = timeOf(bar + dur) - t, songBar = wrap(C) + (bar - C);
         const knob = (k, d) => (p[k] ? p[k].v(onset) : d);
         const secs = Math.max(0.02, stepSecs * knob('length', pl.drum || o.slice ? 1 : 0.95));
+        const base = o.vel ?? w.vel ?? 0.75, beats = h.b.value * meter;
+        if (base < 0.9 && Math.abs(beats - Math.round(beats)) > 1e-6 && !playsAt(arc.density(songBar), chance(root.seed, 'thin', C, h.b))) return;
         let notes, chordName = null;
         if (w.kind === 'hit') notes = [60 + (o.add || 0) + (o.trans || 0)];
         else if (w.kind === 'note') notes = [w.midi + (o.add || 0) + (o.trans || 0) + ((o.oct ?? 4) - 4) * 12];
@@ -618,22 +657,56 @@ export function jam(options = {}, code) {
           notes = o.pick === undefined ? v : [v[o.pick % v.length] + 12 * Math.floor(o.pick / v.length)];
           chordName = shiftName(chordName, (o.add || 0) + (o.trans || 0));
         }
-        const base = o.vel ?? w.vel ?? 0.75, force = p.force ? (knob('force') * base) / 0.75 : base;
+        const force = p.force ? (knob('force') * base) / 0.75 : base, tension = arc.tension(songBar);
+        const behind = knob('behind', 0) / 1000 + driftAt(seedNo, root.seed, bar, strays, !!pl.drum);
         const chordNow = chordName ?? chordAt(bar);
         const src = root.src === null || w.s === undefined ? null : typeof root.src === 'function' ? root.src(w.s, w.e) : [root.src + w.s, root.src + w.e];
         notes.forEach((note, k) => {
-          const strum = k * 0.007, jitter = (chance(root.seed, 'hand', h.b, note) - 0.5) * 0.16 * human, note_ = clamp(Math.round(note), 0, 127);
+          const strum = p.roll ? 0 : k * 0.007, jitter = (chance(root.seed, 'hand', h.b, note) - 0.5) * 0.16 * human, note_ = clamp(Math.round(note), 0, 127);
           const mods = {}; for (const key of Object.keys(p)) if (p[key].v) mods[key === 'lowpass' ? 'cutoff' : key] = +p[key].v(onset).toFixed(3); if (p.echo) mods.echo = p.echo.times; if (p.duck) mods.duck = p.duck.depth;
           const drum = !!pl.drum;
-          out.push({ id: `${root.id}:${C}:${hi}:${k}`, part: root.id, label: root.label ?? root.name, color: root.color, token: (w.take ?? voice.take) !== undefined ? `${inst}:${w.take ?? voice.take}` : w.token, inst, t: t + strum, secs, bar, dur, note: drum && w.kind === 'hit' ? (o.add || o.trans ? note_ : null) : note_, vel: clamp(force * (1 + jitter), 0.02, 1), chord: chordNow, drum, src, mods,
-            midi: note_, p, off, slice: o.slice || null, whole: o.whole ? timeOf(bar + o.whole.value) - t : null, comp: notes.length > 1 ? notes.length ** -0.45 : 1, player: pl, root, take: w.take ?? voice.take ?? (drum ? (C * 2 + count) % 5 : (C + count) % 2), from: null });
+          out.push({ id: `${root.id}:${C}:${hi}:${k}`, part: root.id, label: root.label ?? root.name, color: root.color, token: (w.take ?? voice.take) !== undefined ? `${inst}:${w.take ?? voice.take}` : w.token, inst, t: t + strum + behind, grid: t, secs, bar, dur, note: drum && w.kind === 'hit' ? (o.add || o.trans ? note_ : null) : note_, vel: clamp(force * (1 + jitter) * tensionForce(tension), 0.02, 1), chord: chordNow, drum, src, mods,
+            midi: note_, p, off, slice: o.slice || null, whole: o.whole ? timeOf(bar + o.whole.value) - t : null, comp: notes.length > 1 ? notes.length ** -0.45 : 1, player: pl, root, take: w.take ?? voice.take ?? (drum ? (C * 2 + count) % 5 : (C + count) % 2), from: null,
+            gain: db(tensionGain(tension)), bright: arc.brightness(songBar), roll: knob('roll', 0), legato: drum ? 0 : knob('legato', 0), swell: knob('swell', 0), pedal: !drum && !!o.pedal, soft: 0 });
           count++;
         });
       });
-      if (out.some((e) => e.p.glide)) { // slide from the note before, even one in the bar before
-        let prev = null; for (let n = Math.max(0, C - 2); n < C; n++) prev = eventsOf(root, n).at(-1)?.midi ?? prev;
-        for (const e of out) { if (e.p.glide) e.from = prev; prev = e.midi; }
+    }
+    const chords = new Map();
+    for (const e of out) if (e.roll) (chords.get(e.bar) || chords.set(e.bar, []).get(e.bar)).push(e);
+    for (const chord of chords.values()) { // a rolled chord: low to high, or high to low
+      chord.sort((a, b) => (a.midi - b.midi) * Math.sign(a.roll));
+      chord.forEach((e, i) => { e.t += (Math.abs(e.roll) / 1000) * (i / Math.max(1, chord.length - 1)); });
+    }
+    for (const e of out) e.t = Math.max(floor, e.t);
+    if (root.raw.size > 2048) root.raw.clear();
+    root.raw.set(C, out);
+    return out;
+  }
+  function changeAfter(bar) { // where the harmony next moves inside this bar, or the bar line
+    const end = Math.floor(bar + 1e-9) + 1, now = chordAt(bar);
+    for (const root of roots) {
+      if (!root.chords) continue;
+      const where = local(root, end - 1); if (!where) continue;
+      for (const h of chordHaps(root, where[0])) { const x = where[1] + swung(h.b.value, [swing, swingOn]); if (x > bar + 1e-6 && x < end - 1e-6 && chordAt(x) !== now) return x; }
+    }
+    return end;
+  }
+  function eventsOf(root, C) {
+    const had = root.events.get(C); if (had) return had;
+    const written = writtenOf(root, C), out = written.map((e) => ({ ...e }));
+    if (out.some((e) => e.p.glide)) { // slide from the note before, even one in the bar before
+      let prev = null; for (let n = Math.max(0, C - 2); n < C; n++) prev = writtenOf(root, n).at(-1)?.midi ?? prev;
+      for (const e of out) { if (e.p.glide) e.from = prev; prev = e.midi; }
+    }
+    for (const e of out) {
+      if (e.legato) { // hold into the next note, and let that one speak softly
+        const next = written.find((x) => x.bar > e.bar + 1e-9) ?? writtenOf(root, C + 1)[0];
+        const prev = written.findLast((x) => x.bar < e.bar - 1e-9) ?? (C ? writtenOf(root, C - 1).at(-1) : null);
+        if (next && next.bar <= e.bar + e.dur + 1 / 32) e.secs = Math.max(e.secs, next.t - e.t + 0.2 * e.legato);
+        if (prev && e.bar <= prev.bar + prev.dur + 1 / 32) e.soft = Math.min(0.08 * e.legato, e.secs / 2);
       }
+      if (e.pedal) e.secs = Math.max(e.secs, timeOf(changeAfter(e.bar)) - e.t);
     }
     if (root.events.size > 2048) root.events.clear();
     root.events.set(C, out);
@@ -641,6 +714,8 @@ export function jam(options = {}, code) {
   }
   const audible = () => { const solo = roots.some((r) => r.solo); return roots.filter((r) => !r.mute && (!solo || r.solo)); };
   const window = (list, from, to) => { const out = []; for (const root of list) for (let C = Math.max(0, Math.floor(from)); C < Math.ceil(to); C++) for (const e of eventsOf(root, C)) if (e.bar >= from - 1e-9 && e.bar < to - 1e-9) out.push(e); return out; };
+  // Audio is shared out by where a note really starts, so a note that comes in early belongs to the window before its bar.
+  const sounding = (root, from, to) => { const out = []; for (let C = Math.max(0, Math.floor(from)); C <= Math.ceil(to); C++) for (const e of eventsOf(root, C)) { const x = e.t < e.grid - 1e-9 ? barOf(e.t) : e.bar; if (x >= from - 1e-9 && x < to - 1e-9) out.push(e); } return out; };
   const span = (from, to) => { if (!(Number.isFinite(from) && Number.isFinite(to) && from >= 0 && to > from && to - from <= 2000)) throw new Error(`Give bars as (from, to) with 0 <= from < to, got (${from}, ${to})`); };
   const open = ({ id, part, label, color, token, inst, t, secs, bar, dur, note, vel, chord, drum, src, mods }) => ({ id, part, label, color, token, inst, t, secs, bar, dur, note, vel: +vel.toFixed(3), chord, drum, src, mods });
   /** The events that start in bars [from, to). Instant: no audio is made. */
@@ -656,15 +731,16 @@ export function jam(options = {}, code) {
     let y = shape(raw, e, when);
     if (!e.slice && e.p.length && pl.drum) { const n = Math.min(y.L.length, Math.ceil(e.secs * SR) + 240); y = { L: y.L.slice(0, n), R: y.R.slice(0, n) }; fadeEnds(y); }
     const echo = e.p.echo, gainAt = e.p.gain?.v, panAt = e.p.pan?.v, roomAt = e.p.room?.v;
-    const moving = !!(gainAt || panAt || roomAt), level0 = trim * e.vel ** 1.25 * e.comp;
+    const space = e.root.space ?? hall, lush = !space.old && pl.sustained && options.room === undefined ? 2.2 : 1, seam = e.root.seam;
+    const moving = !!(gainAt || panAt || roomAt || seam), level0 = trim * e.vel ** 1.25 * e.comp * e.gain;
     for (let k = 0; k <= (echo?.times ?? 0); k++) {
       const start = k ? Math.round(timeOf(e.bar + k * echo.bars) * SR) + (i0 - Math.round(timeOf(e.bar) * SR)) : i0, at = start - bus.origin, n = y.L.length, g0 = level0 * (k ? echo.feedback ** k : 1);
       if (at < 0 || g0 < 1e-5) continue;
       const L = bus.L.room(at + n), R = bus.R.room(at + n), SL = bus.SL.room(at + n), SR_ = bus.SR.room(at + n), size = moving ? 64 : n;
       for (let i = 0; i < n; i += size) {
         const t = moving ? when(Math.min(i, n - 1)) : 0;
-        const g = gainAt ? g0 * db(gainAt(t)) : g0, pan = panAt ? clamp(panAt(t), -1, 1) : 0, a = ((pan + 1) * Math.PI) / 4, gl = panAt ? g * Math.cos(a) * Math.SQRT2 : g, gr = panAt ? g * Math.sin(a) * Math.SQRT2 : g;
-        const send = (roomAt ? roomAt(t) : room * pl.send) / 0.15, sl = gl * send, sr = gr * send;
+        const fade = seam ? seamGain(barOf((start + i) / SR) - e.off, seam) : 1, g = (gainAt ? g0 * db(gainAt(t)) : g0) * fade, pan = panAt ? clamp(panAt(t), -1, 1) : 0, a = ((pan + 1) * Math.PI) / 4, gl = panAt ? g * Math.cos(a) * Math.SQRT2 : g, gr = panAt ? g * Math.sin(a) * Math.SQRT2 : g;
+        const send = (roomAt ? roomAt(t) : room * pl.send * lush) / 0.15, sl = gl * send, sr = gr * send;
         for (let x = i, z = Math.min(n, i + size); x < z; x++) { const l = y.L[x], r = y.R[x], j = at + x; L[j] += l * gl; R[j] += r * gr; SL[j] += l * sl; SR_[j] += r * sr; }
       }
     }
@@ -691,19 +767,25 @@ export function jam(options = {}, code) {
     }
     return curves;
   }
-  const WET = { type: 'room', wet: 0.15 };
-  function wetOf(L, R) { // the room alone, with the rumble taken out. Linear, so parts add up
+  function wetOf(L, R, space) { // the space alone, with the rumble taken out. Linear, so parts add up
     let used = L.length; while (used && L[used - 1] === 0 && R[used - 1] === 0) used--;
-    if (!used) return null;
-    const l = new Float32Array(used + Math.ceil(0.9 * SR)), r = new Float32Array(l.length), a = 1 - Math.exp((-TAU * 170) / SR);
+    const old = space.old && { type: space.type, ...(space.type === 'room' && { wet: 0.15 }), ...(space.wet !== undefined && { wet: space.wet }), ...(space.secs !== undefined && { secs: space.secs }) };
+    if (!used || space.type === 'none' || space.wet === 0) return null;
+    const l = new Float32Array(used + (old ? Math.ceil(0.9 * SR) : 0)), r = new Float32Array(l.length), a = 1 - Math.exp((-TAU * 170) / SR);
     for (const [to, from] of [[l, L], [r, R]]) { let lo = 0; for (let i = 0; i < to.length; i++) { const v = i < used ? from[i] : 0; lo += a * (v - lo); to[i] = v - lo; } }
-    const out = reverb({ L: l, R: r }, WET);
+    if (!old) {
+      const out = convolve({ L: l, R: r }, impulse(space.type, { secs: space.secs }));
+      for (const y of [out.L, out.R]) for (let i = 0; i < y.length; i++) y[i] *= space.wet;
+      return out;
+    }
+    const out = reverb({ L: l, R: r }, old);
     for (const [y, x] of [[out.L, l], [out.R, r]]) for (let i = 0; i < x.length; i++) y[i] -= x[i];
     return out;
   }
   let recent;
   // Keep the most recent small window for repeated playback. Returned buffers belong to the caller.
-  const copyWindow = ({ from, seconds, master, parts }) => ({
+  const copyWindow = ({ from, fromSeconds, seconds, master, parts }) => ({
+    ...(fromSeconds !== undefined && { fromSeconds }),
     from, seconds, master: copy(master),
     parts: parts.map((part) => {
       let L, R;
@@ -711,32 +793,49 @@ export function jam(options = {}, code) {
     }),
   });
   /** Audio of the events that start in bars [from, to), tails included. It begins at timeOf(from). */
-  function renderBars(from = 0, to = total) {
+  // pickup clamps early attacks at entry. nominal groups notes by score bar so
+  // Studio can cancel the entire next bar, including its pre-roll, on edits.
+  function renderBars(from = 0, to = total, options = {}) {
+    checkOptions('renderBars', options, ['pickup', 'nominal']);
+    const { pickup = false, nominal = false } = options;
     span(from, to);
     const list = audible();
-    if (recent?.from === from && recent.to === to && list.length === recent.list.length &&
+    if (recent?.from === from && recent.pickup === pickup && recent.nominal === nominal && recent.to === to && list.length === recent.list.length &&
         list.every((root, i) => root === recent.list[i])) return copyWindow(recent.audio);
     recent = undefined;
-    const origin = Math.round(timeOf(from) * SR), guess = Math.round(timeOf(to) * SR) - origin;
-    const buses = list.map((root) => {
+    const start = timeOf(from);
+    let origin = Math.round(start * SR);
+    const notes = list.map(root => {
+      if (nominal) return window([root], from, to);
+      const events = sounding(root, from, to);
+      if (pickup) for (const e of window([root], from, to)) {
+        if (e.t < e.grid - 1e-9 && barOf(e.t) < from - 1e-9) events.push(e);
+      }
+      return events;
+    });
+    if (nominal && !pickup) for (const events of notes) for (const e of events) origin = Math.min(origin, Math.round(e.t * SR));
+    const guess = Math.round(timeOf(to) * SR) - origin;
+    const buses = list.map((root, i) => {
       const bus = { root, origin, L: new Grow(guess), R: new Grow(guess), SL: new Grow(guess), SR: new Grow(guess) };
-      for (const e of window([root], from, to)) place(bus, e);
+      for (const e of notes[i]) place(bus, pickup && e.t < start ? { ...e, t: start } : e);
       return bus;
     });
     const dry = Math.max(Math.round(timeOf(to) * SR) - origin, ...buses.map((b) => b.L.used)), curves = ducking(from, to, origin, dry);
     for (const b of buses) { const y = curves.get(b.root); if (y) for (const g of [b.L, b.R, b.SL, b.SR]) for (let i = 0; i < Math.min(g.used, y.length); i++) g.y[i] *= y[i]; }
-    const sum = (key) => { const out = new Float32Array(dry); for (const b of buses) { const y = b[key].y; for (let i = 0; i < b[key].used; i++) out[i] += y[i]; } return out; };
-    const sends = { L: sum('SL'), R: sum('SR') }, wet = wetOf(sends.L, sends.R), length = Math.max(dry, wet?.L.length ?? 0);
+    const sum = (list, key) => { const out = new Float32Array(dry); for (const b of list) { const y = b[key].y; for (let i = 0; i < b[key].used; i++) out[i] += y[i]; } return out; };
+    const spaces = new Map(); for (const b of buses) { const k = (b.root.space ?? hall).key; (spaces.get(k) || spaces.set(k, []).get(k)).push(b); } // one send bus for each space in use
+    const wets = [...spaces.values()].map((list) => wetOf(sum(list, 'SL'), sum(list, 'SR'), list[0].root.space ?? hall)).filter(Boolean);
+    const length = Math.max(dry, ...wets.map((w) => w.L.length));
     const master = { L: new Float32Array(length), R: new Float32Array(length) };
-    for (const c of ['L', 'R']) { master[c].set(sum(c)); if (wet) for (let i = 0; i < wet[c].length; i++) master[c][i] += wet[c][i]; }
+    for (const c of ['L', 'R']) { master[c].set(sum(buses, c)); for (const wet of wets) for (let i = 0; i < wet[c].length; i++) master[c][i] += wet[c][i]; }
     const parts = buses.map((b) => { // each part with its own share of the room, made only if somebody asks
       let made;
-      const make = () => { if (!made) { const w = wetOf(b.SL.out(dry), b.SR.out(dry)); made = { L: b.L.out(length), R: b.R.out(length) }; if (w) for (const c of ['L', 'R']) for (let i = 0; i < Math.min(length, w[c].length); i++) made[c][i] += w[c][i]; } return made; };
+      const make = () => { if (!made) { const w = wetOf(b.SL.out(dry), b.SR.out(dry), b.root.space ?? hall); made = { L: b.L.out(length), R: b.R.out(length) }; if (w) for (const c of ['L', 'R']) for (let i = 0; i < Math.min(length, w[c].length); i++) made[c][i] += w[c][i]; } return made; };
       return { id: b.root.id, get L() { return make().L; }, get R() { return make().R; } };
     });
-    const audio = { from, seconds: length / SR, parts, master };
-    if (to - from <= 1 && length * (list.length + 1) <= 3_000_000) {
-      recent = { from, to, list, audio };
+    const audio = { from, ...(nominal && { fromSeconds: origin / SR }), seconds: length / SR, parts, master };
+    if (to - from <= 1 && length * (list.length + 1) <= 6_000_000) {
+      recent = { from, to, pickup, nominal, list, audio };
       return copyWindow(audio);
     }
     return audio;
@@ -748,10 +847,10 @@ export function jam(options = {}, code) {
     if (done) return done;
     let { L, R } = renderBars(0, total).master;
     if (loop) { const body = Math.round(timeOf(total) * SR), l = new Float32Array(body), r = new Float32Array(body); for (let i = 0; i < L.length; i++) { l[i % body] += L[i]; r[i % body] += R[i]; } L = l; R = r; }
-    return (done = finish(name, { L, R }, { level, meter: 'whole', loop, trim: !loop }));
+    return (done = finish(name, { L, R }, { level, meter: 'whole', loop, trim: !loop, master: mastering }));
   };
   const clip = {
-    kind: 'music', name, bpm, swing, bars: total, beat: 60 / bpm, loop, key: keys[0].key.name, meter, options,
+    kind: 'music', master: mastering, name, bpm, swing, bars: total, beat: 60 / bpm, loop, key: keys[0].key.name, meter, options,
     get parts() { return roots.map((r) => ({ id: r.id, name: r.name, label: r.label ?? r.name, viz: r.viz, inst: r.inst, color: r.color, drum: r.drum, mute: r.mute, solo: r.solo })); },
     get visuals() { return roots.filter((r) => r.viz).map((r) => ({ part: r.id, label: r.label ?? r.name, color: r.color, ...r.viz })); },
     query, renderBars, timeOf, barOf,

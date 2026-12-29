@@ -75,6 +75,12 @@ drums: stack(
 all(p => p.swing(0.56, 16))
 ```
 
+## Make it solemn or cinematic
+
+Start with Vigil in `docs/LANGUAGE.mdx`. Choose `space('stage')` for 2.2 seconds of decay or hall for 2.8. Impulses are generated, not recordings of real rooms. Try `.pedal().roll(55)` on grand and `.legato(0.6).swell(0.4)` on cello. Build with `arc({ tension: [0.28, 0.68] })`, use `fade: 0.5` bars at section changes, then `master('film')`.
+
+Run `foley takes vigil.js --count 4`. Check `seam` and `tail` at transitions and endings, `phase` and `narrow` for stereo, `flat` for dynamics and `air` for highs. Scores measure and do not judge taste. Offer the winning 24-bit WAV for listening. Studio live playback approximates the exported master.
+
 ## Video
 
 1. `scan` the video. It lists moments with times, and says which moments to leave silent. Look at the pictures it returns before you choose sounds: what is on screen decides the sound.

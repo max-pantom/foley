@@ -44,6 +44,7 @@ const curve = (v, secs, where) => {
 
 // ---------- one layer of sound. Every method changes it and returns it, so calls chain ----------
 // `feel` is how heavy/bright/soft/long/size reach every layer: see feelOf() below.
+// A layer is mono (`y`) or stereo (`y` left, `y2` right, same length). Every method treats both channels alike.
 const NEUTRAL = { pitch: 1, time: 1, cut: 1, attack: 1, soft: 0 };
 export class Layer {
   constructor(secs, at, R, feel = NEUTRAL) {
@@ -51,22 +52,24 @@ export class Layer {
     this.y = new Float32Array(Math.ceil(secs * feel.time * SR));
     this.t0 = (at || 0) * feel.time; this.g = 1; this.p = 0;
   }
-  each(f) { const { y } = this, dt = 1 / SR / this.k.time; for (let i = 0; i < y.length; i++) y[i] = f(y[i], i * dt); return this; }
+  get channels() { return this.y2 ? [this.y, this.y2] : [this.y]; }
+  each(f) { const dt = 1 / SR / this.k.time; for (const y of this.channels) for (let i = 0; i < y.length; i++) y[i] = f(y[i], i * dt); return this; } // stereo: all of the left, then all of the right
   fade(attack = 0.003, decay = this.secs / 5) {
-    const { y, k } = this, a = Math.max(1, attack * k.attack * SR), d = Math.exp(-1 / (Math.max(decay, 1e-4) * k.time * SR)), end = y.length, tail = 0.005 * SR;
-    let e = 1;
-    for (let i = 0; i < end; i++) { y[i] *= Math.min(1, i / a) * e * Math.min(1, (end - 1 - i) / tail); e *= d; }
+    const { k } = this, a = Math.max(1, attack * k.attack * SR), d = Math.exp(-1 / (Math.max(decay, 1e-4) * k.time * SR)), tail = 0.005 * SR;
+    for (const y of this.channels) { const end = y.length; let e = 1; for (let i = 0; i < end; i++) { y[i] *= Math.min(1, i / a) * e * Math.min(1, (end - 1 - i) / tail); e *= d; } }
     return this;
   }
-  shape(f) { const { y } = this, n = y.length; for (let i = 0; i < n; i++) y[i] *= f(i / n); return this; }   // f gets 0..1 across the layer
+  shape(f) { const { y, y2 } = this, n = y.length; for (let i = 0; i < n; i++) { const g = f(i / n); y[i] *= g; if (y2) y2[i] *= g; } return this; }   // f gets 0..1 across the layer
   svf(fc, q, type) {
-    const f = curve(fc, this.secs, `.${type}()`), k = 1 / q, { y } = this, mul = this.k.cut, dt = 1 / SR / this.k.time;
-    let a = 0, b = 0, g = 0, h = 0;
-    for (let i = 0; i < y.length; i++) {
-      if (!(i & 15)) { g = Math.tan((Math.PI * clamp(f(i * dt) * mul, 15, 21000)) / SR); h = 1 / (1 + g * (g + k)); }
-      const v = (y[i] - b - (g + k) * a) * h, bp = g * v + a, lp = g * bp + b;
-      a = 2 * bp - a; b = 2 * lp - b;
-      y[i] = type === 'low' ? lp : type === 'high' ? v : bp * k;
+    const f = curve(fc, this.secs, `.${type}()`), k = 1 / q, mul = this.k.cut, dt = 1 / SR / this.k.time;
+    for (const y of this.channels) {
+      let a = 0, b = 0, g = 0, h = 0;
+      for (let i = 0; i < y.length; i++) {
+        if (!(i & 15)) { g = Math.tan((Math.PI * clamp(f(i * dt) * mul, 15, 21000)) / SR); h = 1 / (1 + g * (g + k)); }
+        const v = (y[i] - b - (g + k) * a) * h, bp = g * v + a, lp = g * bp + b;
+        a = 2 * bp - a; b = 2 * lp - b;
+        y[i] = type === 'low' ? lp : type === 'high' ? v : bp * k;
+      }
     }
     return this;
   }
@@ -76,7 +79,7 @@ export class Layer {
   drive(k = 2) { const n = Math.tanh(k); return this.each((x) => Math.tanh(x * k) / n); }
   gain(x) { this.g *= db(x); return this; }                  // decibels
   at(t) { this.t0 = t * this.k.time; return this; }
-  pan(p) { this.p = clamp(p, -1, 1); return this; }          // -1 left, 1 right
+  pan(p) { this.p = clamp(p, -1, 1); return this; }          // -1 left, 1 right. Stereo: the far side folds into the near one, nothing is lost
 }
 
 export const MATERIAL = { // resonance ratios, base Hz, base ring time
@@ -100,6 +103,9 @@ const COLOR = {
   pink: () => { let a = 0, b = 0, c = 0; return (x) => { a = 0.99765 * a + x * 0.099046; b = 0.963 * b + x * 0.2965164; c = 0.57 * c + x * 1.0526913; return (a + b + c + x * 0.1848) * 0.3; }; },
   brown: () => { let a = 0; return (x) => (a = 0.985 * a + x * 0.17); },
 };
+
+let player = null; // samples.js sets this when it loads, so this file needs no import from it
+export const setSamplePlayer = (fn) => { player = fn; };
 
 export class Sound {
   constructor(R, feel = NEUTRAL) { this.R = R; this.k = feel; this.layers = []; }
@@ -171,6 +177,10 @@ export class Sound {
     for (let i = 0; i < tail; i++) y[y.length - 1 - i] *= i / tail;
     return l;
   }
+  sample(name, o = {}) { // a recording as a layer: s.sample('harp', { note: 'C4', secs: 2 })
+    if (!player) throw new Error("s.sample() needs the recordings module: import 'foley' or src/samples.js");
+    return player(this, name, o);
+  }
   click(lo = 800, hi = 7000, o = {}) { // the first instant of contact
     checkOptions('s.click()', o, ['at', 'secs']);
     const { at, secs = 0.002 } = o;
@@ -206,7 +216,13 @@ export function tilt({ L, R }, { heavy = 0, bright = 0, softness = 0 }) {
 export function bounce(layers) { // add layers together in stereo
   const n = Math.ceil(Math.max(...layers.map((l) => l.t0 + l.y.length / SR)) * SR) + 1, L = new Float32Array(n), R = new Float32Array(n);
   for (const l of layers) {
-    const a = ((l.p + 1) * Math.PI) / 4, i0 = Math.round(l.t0 * SR), gl = l.g * Math.cos(a) * Math.SQRT2, gr = l.g * Math.sin(a) * Math.SQRT2, { y } = l;
+    const a = ((l.p + 1) * Math.PI) / 4, i0 = Math.round(l.t0 * SR), gl = l.g * Math.cos(a) * Math.SQRT2, gr = l.g * Math.sin(a) * Math.SQRT2, { y, y2 } = l;
+    if (y2) { // stereo balance, as the Web Audio panner does it: in the middle it is left to left, right to right
+      const x = (Math.abs(l.p) * Math.PI) / 2, stay = l.g * Math.cos(x), move = l.g * Math.sin(x), right = l.p > 0;
+      const ll = right ? stay : l.g, lr = right ? move : 0, rr = right ? l.g : stay, rl = right ? 0 : move;
+      for (let i = Math.max(0, -i0); i < y.length && i0 + i < n; i++) { L[i0 + i] += y[i] * ll + y2[i] * rl; R[i0 + i] += y2[i] * rr + y[i] * lr; }
+      continue;
+    }
     for (let i = Math.max(0, -i0); i < y.length && i0 + i < n; i++) { L[i0 + i] += y[i] * gl; R[i0 + i] += y[i] * gr; }
   }
   return { L, R };
