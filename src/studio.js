@@ -30,6 +30,7 @@ const SAMPLES = join(ROOT, 'samples');
 const MAX_SOURCE = 5 * 2 ** 20;
 
 const BLOCKED_ENGINE = new Set([
+  'takes.js',
   'run.js',
   'render.js',
   'mcp.js',
@@ -218,7 +219,72 @@ function resolveTarget(target) {
   throw problem(404, `${target} does not exist`);
 }
 
-const template = () => readFileSync(join(ENGINE, 'studio.html'), 'utf8');
+// Shared by the editor and the notebook. Keep one graph across overlapping bars.
+function liveInput(ctx, output, { low, air, glue }) {
+  if (!glue) return output;
+  const key = [low, air, glue].join('/');
+  const cache = liveInput.cache ??= new WeakMap();
+  if (!cache.has(output)) cache.set(output, new Map());
+  const graphs = cache.get(output);
+  if (!graphs.has(key)) {
+    const bass = ctx.createBiquadFilter(), treble = ctx.createBiquadFilter();
+    bass.type = 'lowshelf';
+    bass.frequency.value = 120;
+    bass.gain.value = low;
+    treble.type = 'highshelf';
+    treble.frequency.value = 8000;
+    treble.gain.value = air;
+    const compressor = ctx.createDynamicsCompressor();
+    compressor.threshold.value = -12;
+    compressor.knee.value = 10;
+    compressor.ratio.value = 1 + glue;
+    compressor.attack.value = .025;
+    compressor.release.value = .18;
+    bass.connect(treble).connect(compressor).connect(output);
+    graphs.set(key, bass);
+  }
+  return graphs.get(key);
+}
+
+const songNames = ['space', 'master', 'human', 'drift', 'rubato', 'ritard', 'arc', 'fade'];
+const partNames = ['space', 'behind', 'roll', 'pedal', 'legato', 'swell'];
+
+function completeName(editor, songs, methods) {
+  const end = editor.selectionStart;
+  if (end !== editor.selectionEnd) return false;
+  const match = /(\.?)([a-zA-Z]+)$/.exec(editor.value.slice(0, end));
+  if (!match) return false;
+  const candidates = (match[1] ? methods : songs).filter(name => name.startsWith(match[2]));
+  if (candidates.length !== 1) return false;
+  const [name] = candidates;
+  const suffix = name === 'fade' ? ': ' : '()';
+  editor.setRangeText(name + suffix, end - match[2].length, end, 'end');
+  if (suffix === '()') editor.selectionStart = editor.selectionEnd = editor.selectionEnd - 1;
+  editor.dispatchEvent(new Event('input'));
+  return true;
+}
+
+// Extend both the hosted and standalone editor at the same template hooks.
+const template = () => readFileSync(join(ENGINE, 'studio.html'), 'utf8')
+  .replace('const DSL_KEYWORDS = new Set([', () => `${liveInput}
+    ${completeName}
+    const DSL_KEYWORDS = new Set([...${JSON.stringify([...songNames, ...partNames])},`)
+  .replace('const NON_PATTERN_CALLS = new Set([', "const NON_PATTERN_CALLS = new Set(['space', 'master',")
+  .replace("if (e.key === 'Tab') {", `if (e.key === 'Tab') {
+      if (completeName(elEditor, ${JSON.stringify(songNames)}, ${JSON.stringify(partNames)})) {
+        e.preventDefault();
+        return;
+      }`)
+  .replace('>OUT</span>', '>PREVIEW</span>')
+  .replace('title="Master Gain"', 'title="Master Gain · Live preview is approximate. Export for the final sound."')
+  .replace('id="editor-wrap"', 'id="editor-wrap" title="Tab completes performance controls. Export for the final sound."')
+  .replace("type: 'render',", "type: 'render', nominal: true, pickup: bar === (state.swapBar ?? state.startBar),")
+  .replace('src.connect(masterGainNode);', 'src.connect(liveInput(audioCtx, masterGainNode, msg.mastering));')
+  .replace('if (when >= now - 0.005)', 'if (msg.pickup || when >= now - 0.005)')
+  // Leave enough lead to cancel a downbeat pushed forward by behind() and drift.
+  .replace('const prevMeta = state.meta;', 'const prevMeta = state.meta; const boundary = state.playing ? Math.ceil(barOfTime(audioCtx.currentTime - state.anchorTime + 0.15)) : 0;')
+  .replace('Math.ceil(state.currentBar + 0.06)', 'boundary');
+
 
 function renderHtml(bootstrap, nonce, { csp = '' } = {}) {
   const put = {
@@ -1722,6 +1788,7 @@ mark.tok-c15 { background: var(--pc-d15, var(--pc5)); box-shadow: 0 0 10px var(-
   ]);
   const DSL_KEYWORDS = new Set([
     'tempo', 'bpm', 'key', 'swing', 'bars', 'length', 'seed', 'level', 'end',
+    'space', 'human', 'drift', 'rubato', 'ritard', 'arc', 'fade', 'behind', 'roll', 'pedal', 'legato', 'swell',
     'room', 'samples', 'note', 'n', 'harmony', 'chord', 'beat', 'drum', 's',
     'wave', 'synth', 'stack', 'track', 'section', 'all', 'master', 'rev',
     'fast', 'slow', 'curve', 'sine', 'cosine', 'saw', 'ramp', 'triangle',
@@ -1729,7 +1796,7 @@ mark.tok-c15 { background: var(--pc-d15, var(--pc5)); box-shadow: 0 0 10px var(-
   ]);
   const VIZ_METHODS = new Set(['show', 'color', 'hide', 'label', 'split', 'chunk']);
   const NON_PATTERN_CALLS = new Set([
-    'voice', 'sound', 'key', 'color', 'show', 'label', 'anchor', 'name', 'from', 'samples',
+    'space', 'master', 'voice', 'sound', 'key', 'color', 'show', 'label', 'anchor', 'name', 'from', 'samples',
   ]);
   const DIRECT_PATTERN_CALLS = new Set([
     'note', 'n', 'harmony', 'chord', 's', 'hits', 'rhythm', 'mask', 'struct',
@@ -1947,6 +2014,7 @@ mark.tok-c15 { background: var(--pc-d15, var(--pc5)); box-shadow: 0 0 10px var(-
   const worker = new Worker('/studio-worker.js', { type: 'module' });
   const cards = new Map();
   let audioCtx = null;
+  ${liveInput}
   let masterGain = null;
   let analyser = null;
   let scopeBuf = new Float32Array(512);
@@ -2443,7 +2511,7 @@ mark.tok-c15 { background: var(--pc-d15, var(--pc5)); box-shadow: 0 0 10px var(-
         buf.copyToChannel(msg.R, 1);
         const src = audioCtx.createBufferSource();
         src.buffer = buf;
-        src.connect(masterGain);
+        src.connect(liveInput(audioCtx, masterGain, msg.mastering));
         if (msg.fromBar === 0 && scheduledBars.size === 0 && anchorTime + msg.fromSeconds < audioCtx.currentTime + 0.015) {
           anchorTime = audioCtx.currentTime + 0.03 - msg.fromSeconds;
         }

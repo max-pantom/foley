@@ -79,6 +79,10 @@ describe('studio server & security', () => {
     assert.match(idx.headers['content-type'], /text\/javascript/);
     assert.match(idx.text, /export \{ jam/);
 
+    for (const name of ['space', 'master', 'perform', 'score']) {
+      assert.equal((await ask(studio.url, '/engine/' + name + '.js')).status, 200);
+    }
+    assert.equal((await ask(studio.url, '/engine/takes.js')).status, 403);
     const lang = await ask(studio.url, '/engine/lang.js');
     assert.equal(lang.status, 200);
     assert.match(lang.headers['content-type'], /text\/javascript/);
@@ -145,6 +149,8 @@ describe('studio server & security', () => {
     assert.equal(bin.status, 200);
     assert.equal(bin.headers['content-type'], 'application/octet-stream');
     assert.ok(bin.buf.length > 1000);
+    const large = await ask(studio.url, '/samples/grand.bin');
+    assert.ok(large.buf.equals(readFileSync(new URL('../samples/grand.bin', import.meta.url))));
 
     const bad = await ask(studio.url, '/samples/../package.json');
     assert.equal(bad.status, 404);
@@ -398,6 +404,19 @@ describe('studio browser UI (Playwright)', { skip: chromium ? false : 'playwrigh
     assert.deepEqual(errors, []);
   });
 
+  test('completes performance controls and highlights song names', async () => {
+    const editor = page.locator('#code-editor');
+    for (const [prefix, result] of [['ruba', 'rubato()'], ['part.beh', 'part.behind()'], ['fad', 'fade: ']]) {
+      await editor.fill(prefix);
+      await editor.press('End');
+      await editor.press('Tab');
+      assert.equal(await editor.inputValue(), result);
+    }
+    await editor.fill("master('film')\nspace('hall')\ndrift(1)");
+    assert.deepEqual(await page.locator('#code-overlay .t-dsl').allTextContents(), ['master', 'space', 'drift']);
+    await editor.fill(SAMPLE_JAM);
+  });
+
   test('evaluates live code edits in the Web Worker and shows inline error cleanly without crashing', async () => {
     const prevGen = await page.evaluate(() => window.__STUDIO__.getState().loadedGen);
     const edited = SAMPLE_JAM.replace('bpm: 108', 'bpm: 128').replace('test pulse', 'live edited');
@@ -408,7 +427,7 @@ describe('studio browser UI (Playwright)', { skip: chromium ? false : 'playwrigh
     const st = await page.evaluate(() => window.__STUDIO__.getState());
     assert.equal(st.meta.bpm, 128);
     assert.equal(await page.locator('#lcd-bpm').textContent(), '128');
-    assert.equal(await page.locator('#error-strip').isHidden(), true);
+    assert.equal(await page.locator('#error-strip').isHidden(), true, await page.locator('#error-strip').textContent());
 
     // Stop playback triggered by EVAL when stopped
     if (st.playing) await page.locator('#btn-play').click();
@@ -424,7 +443,7 @@ describe('studio browser UI (Playwright)', { skip: chromium ? false : 'playwrigh
     writeFileSync(jamFile, SAMPLE_JAM.replace('bpm: 108', 'bpm: 94'), 'utf8');
     await page.waitForFunction((g) => window.__STUDIO__.getState().loadedGen > g, genBeforeAgent, { timeout: 10000 });
     assert.equal((await page.evaluate(() => window.__STUDIO__.getState().meta.bpm)), 94);
-    assert.equal(await page.locator('#error-strip').isHidden(), true);
+    assert.equal(await page.locator('#error-strip').isHidden(), true, await page.locator('#error-strip').textContent());
     assert.deepEqual(errors, []);
   });
 
@@ -446,7 +465,7 @@ describe('studio browser UI (Playwright)', { skip: chromium ? false : 'playwrigh
     assert.equal(st.meta.bpm, 96);
     assert.equal(st.meta.parts.length, 2);
     assert.equal(st.meta.parts[0].viz?.mode, 'punchcard');
-    assert.equal(await page.locator('#error-strip').isHidden(), true);
+    assert.equal(await page.locator('#error-strip').isHidden(), true, await page.locator('#error-strip').textContent());
 
     // Verify mini-notation syntax highlighting classes in code overlay
     const overlayHtml = await page.locator('#code-overlay').innerHTML();

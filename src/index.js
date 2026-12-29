@@ -7,3 +7,6 @@ export { sine, cosine, saw, ramp, triangle, square, perlin, random, curve, Signa
 export { SCALES, keyOf, degree, scaleNotes, roman, progression } from './theory.js';
 export { STYLES, style, styleList } from './styles.js';
 export { compileSong, isSongCode } from './lang.js';
+export { master, presets as MASTER_PRESETS } from './master.js';
+export { SPACES, impulse, convolve, spaceOf } from './space.js';
+export { score, measureClip } from './score.js';

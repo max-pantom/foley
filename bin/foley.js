@@ -4,8 +4,10 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { NAME } from '../src/dsp.js';
 
-const NUMBER = 'number', TEXT = 'text', YES = 'yes', MAYBE = 'decibels', LIMITS = { timeout: [NUMBER, 'seconds the code may run (default 20)'], memory: [NUMBER, 'MB the code may use (default 2048)'] };
+const NUMBER = 'number', TEXT = 'text', YES = 'yes', MAYBE = 'decibels', LIMITS = { timeout: [NUMBER, 'seconds the code may run (default 60)'], memory: [NUMBER, 'MB the code may use (default 2048)'] };
 const COMMANDS = {
+  takes: { takes: '<file>', about: 'rank seeded renders and write the best WAV', flags: { count: [NUMBER, 'number of seeds (default 4)'], target: [TEXT, 'film (default), ambient, beat or sfx'], out: [TEXT, 'new WAV file (default best.wav)'], ...LIMITS },
+    async run([path], o) { const { takeFile } = await part('takes.js'), data = await takeFile({ path, ...o }); return { data, text: data.text }; } },
   scan: { takes: '<page.html | video.mp4 | game-folder>', about: 'find the moments that may need a sound', flags: { kind: [TEXT, 'html, video or game, when the guess is wrong'], length: [NUMBER, 'seconds to look at'], max: [NUMBER, 'longest a page of unknown length is followed (default 20)'], width: [NUMBER, 'page width (default 1280)'], height: [NUMBER, 'page height (default 720)'], fps: [NUMBER, 'steps per second for a page (default 60)'], 'per-second': [NUMBER, 'sounds to suggest per second at most (default 1)'], out: [TEXT, 'folder for pictures of a video'] },
     async run([target], o) { const { scan } = await part('scan.js'), { 'per-second': perSecond, ...rest } = o, r = await scan(target, { ...rest, perSecond }); return { data: r, text: r.text }; } },
   render: { takes: '<sound.js | ->', optional: true, about: 'run the code, write the WAV, report and picture, and put the sound on the video', flags: { code: [TEXT, 'the code itself instead of a file ("-" as the file reads it from stdin)'], dir: [TEXT, 'project folder. Code given as text is saved there as sound.js'], video: [TEXT, 'the video (default: the one named in scene())'], out: [TEXT, 'output folder inside the project (default <name>-out)'], 'keep-audio': [MAYBE, "keep the video's own sound underneath, for example --keep-audio=-18 (default -12)"], strict: [YES, 'exit with 1 when the report has notes'], ...LIMITS },

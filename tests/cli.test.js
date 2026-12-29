@@ -111,12 +111,12 @@ test('the browser game example in docs plays in a real browser', async () => {
 test('help, version and wrong commands', async () => {
   const help = (await ok([])).out; assert.equal((await ok(['help'])).out, help); assert.equal((await ok(['--help'])).out, help);
   assert.match((await ok(['--version'])).out, /^\d+\.\d+\.\d+/);
-  const flags = { scan: '--per-second', render: '--keep-audio', check: '--strict', review: '--export', kit: '--out', docs: '--json', mcp: '--json', studio: '--export', instruments: '--json', styles: '--json' };
+  const flags = { takes: '--count', scan: '--per-second', render: '--keep-audio', check: '--strict', review: '--export', kit: '--out', docs: '--json', mcp: '--json', studio: '--export', instruments: '--json', styles: '--json' };
   await Promise.all(Object.entries(flags).map(async ([command, flag]) => {
     assert.ok(help.includes(`${NAME} ${command}`), command);
     const own = (await ok([command, '--help'])).out; assert.ok(own.includes(flag), `${command} ${flag}`); assert.equal((await ok(['help', command])).out, own);
   }));
-  for (const [args, say] of [[['dance'], /No command "dance". Use: scan, render, check, review, kit, docs, mcp/], [['render'], /render needs a file/], [['render', 'a.js', '--loud'], /render has no flag "--loud". Use: --code/], [['check'], /check needs <sound.js>/], [['scan'], /scan needs/], [['review'], /review needs/], [['kit'], /kit needs/], [['mcp', 'x'], /takes nothing/], [['render', 'a.js', '--timeout', 'soon'], /--timeout needs a number/], [['render', 'a.js', '--code', 'x'], /not both/]]) {
+  for (const [args, say] of [[['dance'], /No command "dance". Use: takes, scan, render, check, review, kit, docs, mcp/], [['render'], /render needs a file/], [['render', 'a.js', '--loud'], /render has no flag "--loud". Use: --code/], [['check'], /check needs <sound.js>/], [['scan'], /scan needs/], [['review'], /review needs/], [['kit'], /kit needs/], [['mcp', 'x'], /takes nothing/], [['render', 'a.js', '--timeout', 'soon'], /--timeout needs a number/], [['render', 'a.js', '--code', 'x'], /not both/]]) {
     const r = await run(args); assert.equal(r.code, 2, `${args} ${r.err}`); assert.match(r.err, say); assert.equal(r.out, '');
   }
   const j = await run(['check', '--json']); assert.equal(JSON.parse(j.out).error.type, 'usage');
@@ -161,7 +161,7 @@ test('render puts sound on a video: picture copied untouched, original never cha
   assert.equal(got.video, join(dir, 'sound-out', 'clip-sound.mp4')); assert.equal(sha(join(dir, 'clip.mp4')), before);
   assert.equal(picture(got.video), picture(join(dir, 'clip.mp4')));
   const info = probe(got.video), audio = info.streams.filter((s) => s.codec_type === 'audio'); assert.equal(audio.length, 1); assert.equal(audio[0].codec_name, 'aac'); assert.ok(Math.abs(+info.format.duration - 6) < 0.05);
-  assert.equal(readFileSync(got.spectrogram).subarray(0, 8).toString('hex'), PNG); assert.equal(readFileSync(got.wav).length, 44 + 6 * 48000 * 4);
+  assert.equal(readFileSync(got.spectrogram).subarray(0, 8).toString('hex'), PNG); assert.equal(readFileSync(got.wav).length, 44 + 6 * 48000 * 6);
   assert.equal(got.report.summary.effects, 2); assert.match(got.text, /printed by the code/);
   const kept = JSON.parse((await ok(['render', 'sound.js', '--keep-audio=-18', '--out', 'loud', '--json'], { cwd: dir })).out);
   assert.equal(kept.keptAudio, true); assert.equal(picture(kept.video), picture(video)); assert.notEqual(sha(kept.video), sha(got.video));
@@ -231,7 +231,7 @@ test('MCP: every tool, bad input, pictures, and nothing but protocol on stdout',
     m.send(JSON.stringify({ jsonrpc: '2.0', method: 'notifications/initialized' }));
     assert.deepEqual((await m.request('ping')).result, {});
     const { tools } = (await m.request('tools/list')).result;
-    assert.deepEqual(tools.map((t) => t.name), ['scan', 'render', 'check', 'review', 'kit', 'docs', 'studio']);
+    assert.deepEqual(tools.map((t) => t.name), ['scan', 'render', 'takes', 'check', 'review', 'kit', 'docs', 'studio']);
     for (const t of tools) { assert.ok(t.description.length > 40, t.name); assert.equal(t.inputSchema.type, 'object'); assert.equal(t.run, undefined); }
     const studioTool = tools.find((t) => t.name === 'studio');
     assert.equal(studioTool.inputSchema.properties.path.type, 'string');
@@ -286,4 +286,21 @@ test('MCP: every tool, bad input, pictures, and nothing but protocol on stdout',
     if (studioUrl) await assert.rejects(fetch(studioUrl), 'the studio closes with the server');
     for (const line of m.lines) assert.equal(JSON.parse(line).jsonrpc, '2.0', line.slice(0, 200));
   } finally { m.kill(); }
+});
+
+test('takes ranks explicit song seeds and writes the winning project render', async () => {
+  const song = "tempo(120)\nbars(1)\nseed(99)\na: beat('hat', 'x*8').force(perlin.range(0.2,1))\n";
+  const cwd = folder('takes', { 'song.js': song, 'project.mjs': "import {sound,scene} from 'foley'; export default scene({}, [[0,sound('noise',s=>s.noise(.2).fade())]])" });
+  const r = JSON.parse((await ok(['takes','song.js','--count','6','--target','film','--json'],{cwd})).out);
+  assert.equal(r.ranking.length,6);
+  assert.ok(new Set(r.ranking.map(x=>x.score.parts.air.value)).size > 1);
+  writeFileSync(join(cwd,'winner.js'),song.replace('99',r.ranking[0].seed));
+  const winner = await runFile(join(cwd,'winner.js'),{spectrogram:false});
+  assert.equal(sha(r.wav),sha(winner.wav));
+  const m = connect(cwd);
+  try {
+    const a = await m.call('takes',{path:join(cwd,'project.mjs'),out:join(cwd,'pick.wav'),count:2,target:'sfx'});
+    assert.match(a.text,/Best seed/);
+    assert.ok(existsSync(join(cwd,'pick.wav')));
+  } finally { await m.end(); }
 });

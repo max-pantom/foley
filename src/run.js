@@ -115,7 +115,7 @@ const OPTIONS = ['out', 'root', 'timeout', 'memory', 'videoSeconds', 'write', 's
  * Never throws for something wrong in the agent's file: look at `ok` and `error` { type, message, file, line, column, excerpt, text }.
  */
 export async function runFile(path, options = {}) {
-  const { timeout = 20, memory = 2048, videoSeconds, write = true, spectrogram = true, signal } = options, started = performance.now();
+  const { timeout = 60, memory = 2048, videoSeconds, write = true, spectrogram = true, signal } = options, started = performance.now();
   let project = process.cwd(), wall = boundary();
   const answer = (more) => ({ ok: false, kind: null, files: [], report: null, logs: '', project, boundary: { name: wall.name, network: wall.network, files: wall.files }, took: +((performance.now() - started) / 1000).toFixed(2), ...more });
   try {

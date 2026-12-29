@@ -232,6 +232,8 @@ export function report(clip) {
   const placed = clip.cues ? clip : { ...clip, gain: 0 }, cues = list.map((q) => readCue(q, placed, read)), rows = cues.map((c) => c.row), longest = quietBits.reduce((a, b) => (b.secs > a.secs ? b : a), { from: 0, secs: 0 }), effects = rows.filter((r) => r.kind === 'sound' && !r.muted && !r.outside).length;
   const summary = { duration: round(duration, 2), lufs: clip.level, truePeak: clip.peak, squash: clip.squash, squashAt: null, effects, music: rows.filter((r) => r.kind === 'music' && !r.muted && !r.outside).length, muted: rows.filter((r) => r.muted).length, effectsPerSecond: clip.cues ? round(effects / duration, 2) : null, longestSilence: { from: round(longest.from, 2), secs: round(longest.secs, 2) }, balance: balance(clip) };
   const notes = clip.cues ? checkScene(clip, cues, Object.defineProperty(summary, 'silences', { value: quietBits })) : checkOne(clip, cues[0]);
+  summary.measurements = measureClip(clip);
+  notes.push(...mixNotes(clip, summary.measurements));
   for (const n of notes) { const row = n.cue === undefined ? (clip.cues ? null : rows[0]) : rows.find((r) => r.index === n.cue); if (row && !row.notes.includes(n.code)) row.notes.push(n.code); }
   const out = { kind: clip.kind, name: clip.name, summary, cues: rows, notes }; return { ...out, text: write(out) };
 }
@@ -261,4 +263,20 @@ function write({ kind, name, summary: s, cues, notes }) {
   if (notes.length) { lines.push(`${plural(notes.length, 'problem')} to fix:`); notes.forEach((n, i) => lines.push(`${i + 1}. [${n.code}]${n.at === undefined ? '' : ` ${secs(n.at)}:`} ${n.message}.`, `   Fix: ${n.fix}.`)); } else lines.push('No problems found.');
   lines.push('', 'Levels and timing were checked, but nobody has listened yet. Tell the person that.');
   return lines.join('\n');
+}
+
+import { measureClip } from './score.js';
+function mixNotes(clip, m) {
+  const notes = [];
+  if (m.truePeak < -60) return notes;
+  if (m.correlation < -.15) notes.push({ code: 'phase', message: 'The stereo channels work against each other and may cancel in mono', fix: 'Check for reversed polarity and reduce master width' });
+  if (m.loop || clip.cues || clip.kind === 'sound') return notes;
+  // Falling back is a normal way to write a break, and a section called a drop is meant to slam. Only an unannounced slam is worth a note.
+  for (const { at, jump, name } of m.seams) if (jump >= 9 && !/drop/i.test(name))
+    notes.push({ code: 'seam', at, message: `Level jumps up ${round(jump)} dB at section "${name}"`, fix: 'Try fade: 0.5 in the section options and lower the louder parts with .gain(-3)' });
+  if (m.seconds >= 24 && m.dynamics < 2) notes.push({ code: 'flat', message: 'The level barely varies across the piece', fix: 'Try arc({ tension: [0.3, 0.7] }) for a gradual rise' });
+  if (m.seconds >= 8 && (clip.query || !clip.events || m.seconds >= 24) && m.air.low < -42 && m.air.high < -55) notes.push({ code: 'air', message: `Very little air above the mids. 6–12 kHz is ${round(-m.air.low)} dB down and 12–20 kHz is ${round(-m.air.high)} dB down`, fix: 'Open a part’s cutoff or try master: { air: 2 }' });
+  if (m.seconds >= 8 && m.width < .003) notes.push({ code: 'narrow', message: 'The stereo mix is almost mono', fix: "Try space: 'stage' and .room(0.4) on one part" });
+  if (m.seconds >= 1 && m.last > -40 && m.tail < 9) notes.push({ code: 'tail', message: 'The ending cuts off while still loud', fix: "Leave time after the last note for its decay and try space: 'hall' with .room(0.4)" });
+  return notes;
 }

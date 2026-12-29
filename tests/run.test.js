@@ -23,7 +23,7 @@ const fails = async (code, type, message, where, options) => {
 test('a scene is rendered, reported and written inside the project only', async () => {
   const dir = project(TAP + "console.log('made', { it: 1 });" + END), r = await runFile(join(dir, 'sound.js'));
   assert.ok(r.ok, r.error?.text); assert.equal(r.kind, 'scene'); assert.equal(r.seconds, 1); assert.equal(r.logs, 'made { it: 1 }\n');
-  assert.equal(r.wav, join(dir, 'sound-out', 'sound.wav')); assert.equal(readFileSync(r.wav).length, 44 + 48000 * 4);
+  assert.equal(r.wav, join(dir, 'sound-out', 'sound.wav')); assert.equal(readFileSync(r.wav).length, 44 + 48000 * 6);
   assert.deepEqual(readdirSync(dir).sort(), ['sound-out', 'sound.js']); assert.ok(r.boundary.network && r.boundary.name);
   if (process.platform === 'darwin') assert.equal(r.boundary.name, 'sandbox-exec');
 });

@@ -35,7 +35,7 @@ test('49 recordings fit the size cap and match their manifests', (t) => {
   const bytes = readdirSync(folder, { recursive: true, withFileTypes: true })
     .filter((f) => f.isFile()).reduce((sum, f) => sum + statSync(join(f.parentPath, f.name)).size, 0);
   t.diagnostic(`${bytes} bytes`);
-  assert.ok(bytes <= 73_400_320);
+  assert.ok(bytes <= 165_000_000);
   assert.equal(names.length, 49);
   assert.deepEqual(Object.keys(index).sort(), names);
   const sources = JSON.parse(read('sources.json')).files;

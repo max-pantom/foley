@@ -1,7 +1,8 @@
 # Where the recordings come from
 
 Every recording in this folder is CC0 1.0 Universal (public domain dedication), checked in the LICENSE file of each repository at the commit below.
-The exact original path of every file used is in sources.json. The recordings were trimmed, mixed to mono, resampled to 44100 Hz, faded or looped and levelled by tools/build-samples.mjs.
+The exact original path of every file used is in sources.json. The recordings were trimmed, resampled, faded or looped and levelled by tools/build-samples.mjs.
+grand, parlor, chamberorgan, harp, stringsection, cello, flute keep the channels of the source (stereo where it is stereo) at 16000 to 44100 Hz, chosen for each recording. The others are mixed to mono at 44100 Hz.
 
 | repository | commit | licence | used for |
 | --- | --- | --- | --- |

@@ -20,7 +20,7 @@ export function fileNames(names) {
 function looped(bytes) {
   const out = new Uint8Array(bytes.length + 68), v = new DataView(out.buffer); out.set(bytes); let i = bytes.length;
   for (const c of 'smpl') out[i++] = c.charCodeAt(0);
-  for (const x of [60, 0, 0, Math.round(1e9 / SR), 60, 0, 0, 0, 1, 0, 0, 0, 0, (bytes.length - 44) / 4 - 1, 0, 0]) { v.setUint32(i, x, true); i += 4; }
+  for (const x of [60, 0, 0, Math.round(1e9 / SR), 60, 0, 0, 0, 1, 0, 0, 0, 0, (bytes.length - 44) / v.getUint16(32, true) - 1, 0, 0]) { v.setUint32(i, x, true); i += 4; }
   v.setUint32(4, out.length - 8, true); return out;
 }
 
@@ -30,7 +30,7 @@ export function exportKit(kit, dir) {
   const files = [], names = fileNames(Object.keys(kit.sounds)), list = Object.keys(kit.sounds).map((name) => ({ name, loop: false, takes: [] }));
   const write = (file, data) => { const path = join(dir, file); rmSync(path, { force: true }); writeFileSync(path, data, { flag: 'wx' }); files.push(path); }; // removing first means a link left here is never followed
   for (const job of order(kit.sounds)) {
-    const clip = perform(kit.sounds, job), file = `${names[job.name]}_${job.take + 1}.wav`, s = list.find((x) => x.name === job.name), bytes = wav(clip);
+    const clip = perform(kit.sounds, job), file = `${names[job.name]}_${job.take + 1}.wav`, s = list.find((x) => x.name === job.name), bytes = wav(clip, { bits: 16 }); // games ship many small files, so they stay at 16 bits
     s.loop ||= !!clip.loop; s.takes[job.take] = { file, seconds: clip.seconds, level: clip.level }; write(file, clip.loop ? looped(bytes) : bytes);
   }
   const sounds = list.map((s) => ({ name: s.name, loop: s.loop, seconds: Math.max(...s.takes.map((t) => t.seconds)), level: Math.max(...s.takes.map((t) => t.level)), takes: s.takes }));

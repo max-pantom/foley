@@ -26,7 +26,7 @@ Choose the right tool for the request:
 If ffmpeg or playwright is missing, the message says how to install it.`;
 
 const S = (description, more) => ({ type: 'string', description, ...more }), N = (description, more) => ({ type: 'number', description, ...more });
-const LIMITS = { timeout: N('Seconds the code may run. Default 20', { exclusiveMinimum: 0, maximum: 600 }) };
+const LIMITS = { timeout: N('Seconds the code may run. Default 60', { exclusiveMinimum: 0, maximum: 600 }) };
 const tool = (description, properties, required, run, annotations) => ({ description, inputSchema: { type: 'object', properties, required, additionalProperties: false }, annotations: { openWorldHint: false, ...annotations }, run });
 const absolute = (path) => resolve(path);
 
@@ -49,6 +49,13 @@ Call docs first for everything it can do. Fix every note in the report and rende
     code: S('The whole sound.js as text. Use this or path'), path: S('Absolute path of a sound.js. Use this or code'), dir: S('Absolute path of the project folder, where sound.js and the results go. Default: a folder "<video>-sound" next to the video'), video: S('Absolute path of the video to put the sound on. Default: the one named in scene({ video }), looked up in the project folder'),
     keepAudio: { type: ['boolean', 'number'], description: "Keep the video's own sound underneath: true (12 dB quieter) or decibels such as -18. Default false: it is replaced" }, out: S('Output folder inside the project folder. Default "sound-out"'), ...LIMITS,
   }, [], async (o, { signal }) => rendered(await render(places(o, signal, 'project'))), { title: 'Make the sound', readOnlyHint: false, destructiveHint: false }),
+
+  takes: tool('Rank seeded renders of a song or project and write the highest scoring WAV.', {
+    path: S('Path of a song or project'), count: N('Number of seeds, default 4', { minimum: 1, maximum: 64 }), target: S('Default film', { enum: ['film','ambient','beat','sfx'] }), out: S('New WAV path, default best.wav'), ...LIMITS,
+  }, ['path'], async (o, { signal }) => {
+    const { takeFile } = await import('./takes.js');
+    return { content: [text((await takeFile(places(o, signal))).text)] };
+  }, { title: 'Rank takes', readOnlyHint: false, destructiveHint: false }),
 
   check: tool('Runs a sound.js and returns only the report: when each sound is heard, loudness, brightness, phone check and the problems to fix. Writes nothing. Use render to get files and the picture.', {
     path: S('Absolute path of a sound.js'), video: S('Absolute path of the video, for its length. Default: the one named in scene()'), ...LIMITS,
@@ -127,7 +134,7 @@ export async function serve({ input = process.stdin, output = process.stdout } =
       const stop = new AbortController(); running.set(id, stop);
       const go = async () => { try { checkArguments(name, args); return await TOOLS[name].run(args, { signal: stop.signal, reviews, studios }); } catch (e) { return { content: [text(e.message)], isError: true }; } };
       try {
-        const answer = ['render', 'check', 'kit'].includes(name) ? (line = line.then(go)) : go(), result = await answer;
+        const answer = ['render', 'check', 'kit', 'takes'].includes(name) ? (line = line.then(go)) : go(), result = await answer;
         return stop.signal.aborted ? undefined : result; // a cancelled request gets no answer
       } finally { running.delete(id); }
     },

@@ -172,6 +172,7 @@ function buildMeta(clip) {
         }));
   return {
     name: clip.name || 'jam',
+    master: clip.master ?? 'none',
     bpm: clip.bpm,
     bars: clip.bars,
     meter: clip.meter ?? 4,
@@ -323,11 +324,11 @@ function handleQuery({ id, fromBar = 0, toBar = 4, gen }) {
   }
 }
 
-async function handleRender({ id, gen, fromBar, toBar, muted = [], soloed = [] }) {
+async function handleRender({ id, gen, fromBar, toBar, pickup = false, nominal = false, muted = [], soloed = [] }) {
   if (!activeJam) return;
   if (gen !== undefined && gen !== activeGen) return;
   try {
-    const rendered = await withSamples(() => activeJam.renderBars(fromBar, toBar));
+    const rendered = await withSamples(() => activeJam.renderBars(fromBar, toBar, { pickup, nominal }));
     if (gen !== undefined && gen !== activeGen) return;
 
     const mutedSet = new Set(muted || []);
@@ -384,7 +385,9 @@ async function handleRender({ id, gen, fromBar, toBar, muted = [], soloed = [] }
         gen: activeGen,
         fromBar,
         toBar,
-        fromSeconds,
+        fromSeconds: rendered.fromSeconds ?? fromSeconds,
+        pickup,
+        mastering: foley.MASTER_PRESETS[activeJam.master?.preset ?? activeJam.master] ?? {},
         barDuration,
         seconds: rendered.seconds,
         sampleRate: SR,
