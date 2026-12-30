@@ -73,13 +73,20 @@ describe('studio server & security', () => {
     assert.equal(evil.status, 403);
   });
 
+  test('the editor and the docs know the new words', async () => {
+    for (const path of ['/', '/docs']) {
+      const { text } = await ask(studio.url, path);
+      for (const word of ['mainfx', 'shimmer', 'vocode', 'define', 'lfo', 'points', 'quantize', 'send']) assert.ok(text.includes(`"${word}"`), `${path} knows ${word}`);
+    }
+  });
+
   test('serves browser-safe /engine/* (including lang.js & styles.js) and blocks Node-only engine files', async () => {
     const idx = await ask(studio.url, '/engine/index.js');
     assert.equal(idx.status, 200);
     assert.match(idx.headers['content-type'], /text\/javascript/);
     assert.match(idx.text, /export \{ jam/);
 
-    for (const name of ['space', 'master', 'perform', 'score']) {
+    for (const name of ['space', 'master', 'perform', 'score', 'fx', 'patch', 'patches', 'pattern']) {
       assert.equal((await ask(studio.url, '/engine/' + name + '.js')).status, 200);
     }
     assert.equal((await ask(studio.url, '/engine/takes.js')).status, 403);
@@ -406,7 +413,7 @@ describe('studio browser UI (Playwright)', { skip: chromium ? false : 'playwrigh
 
   test('completes performance controls and highlights song names', async () => {
     const editor = page.locator('#code-editor');
-    for (const [prefix, result] of [['ruba', 'rubato()'], ['part.beh', 'part.behind()'], ['fad', 'fade: ']]) {
+    for (const [prefix, result] of [['ruba', 'rubato()'], ['part.beh', 'part.behind()'], ['fad', 'fade: '], ['mainf', 'mainfx()'], ['shimm', 'shimmer()'], ['part.sen', 'part.send()']]) {
       await editor.fill(prefix);
       await editor.press('End');
       await editor.press('Tab');
@@ -414,6 +421,10 @@ describe('studio browser UI (Playwright)', { skip: chromium ? false : 'playwrigh
     }
     await editor.fill("master('film')\nspace('hall')\ndrift(1)");
     assert.deepEqual(await page.locator('#code-overlay .t-dsl').allTextContents(), ['master', 'space', 'drift']);
+    await editor.fill("bus('space', reverb())\npatch('g', { osc: [] })\na: note('A1^ A1_').fx(delay()).send('space', points([[0, 1]]))");
+    assert.deepEqual(await page.locator('#code-overlay .t-dsl').allTextContents(), ['bus', 'reverb', 'patch', 'note', 'delay', 'points']);
+    assert.equal(await page.locator('#code-overlay .mn-note').count(), 2, 'accents and slides are still notes');
+    assert.equal(await page.locator('#code-overlay .t-st').count(), 3, 'bus and patch names are not patterns');
     await editor.fill(SAMPLE_JAM);
   });
 

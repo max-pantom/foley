@@ -1,0 +1,5 @@
+tempo(120)
+bars(2)
+room(0)
+reel: synth({ wave: 'triangle', env: [0.004, 0.1, 1, 0.02] }, 'A4 - - - G4 E4 A3 A2 | ~')
+  .length(1).glide(0.25).gain('0 0 0 0 0 -2 -5 -12')

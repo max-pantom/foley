@@ -11,7 +11,7 @@ You cannot hear the result. The report and spectrogram are how you check it, so 
 
 ## How to run it
 
-Use the foley MCP tools if connected: `scan`, `render`, `check`, `review`, `kit`, `docs`, `studio`. Otherwise run the CLI from the foley folder:
+Use the foley MCP tools if connected: `scan`, `render`, `check`, `review`, `kit`, `docs`, `studio`, `describe`, `audition`, `listen`, `match`. Otherwise run the CLI from the foley folder:
 
     node <foley folder>/bin/foley.js <command>
 
@@ -23,13 +23,34 @@ Useful CLI/MCP commands:
 - `studio` — open the live-coding Studio in the browser with mini-notation highlighting, labeled Punchcard/Spiral/Roll/Scope visualizers, interactive `/docs` MDX guide, and hot-reload on save.
 - `review` — open the browser review page for listening to and adjusting cues in a `scene()`.
 
+## Design and check one sound at a time
+
+1. **Describe.** Look up controls with `describe patch:acid` or `describe effect:delay`. Start with an instrument for a fixed voice. Browse `instruments patches` for editable voices. Write a patch for custom oscillator layers, envelopes or modulation. Extend a preset with `from` when only a few settings differ.
+2. **Write.** Test a short original phrase first. Use `audition --fx delay --phrase "A3 ~ E4 ~"` for a WAV and measurements. Choose one of a song path, `--fx` or `--patch`. Use `.voice('patch:acid')` for patch controls. The older `.voice('acid')` cannot take `.set()`. Mark accents with `A1^` and slides with `A1_`.
+3. **Check.** Run `check song.js` and fix errors and level problems.
+4. **Listen.** Run `listen song.js` for measurements. Keep a user's reference on their machine. Use `listen ref.wav --from 2 --to 6` (seconds) and `match ref.wav song.js` to compare broad traits. Never copy a commercial recording or melody.
+5. **Fix.** Change one control and repeat check and listen with the same seed. Treat uncertain estimates as unknown. Report measurements and leave listening judgments to the person.
+
+Choose the effect by what needs to change. Use EQ for frequency balance, compression for peaks and delay for discrete repeats. Start with one processor, then append in playback order. Try these on a part.
+
+- **Wobble** on a filtered patch — `.set('filter.cutoff', lfo({ sync: true, rate: 4, range: [180, 1800] }))`. Rate counts cycles per bar.
+- **Dub echo** — `.fx(delay({ time: 0.375, feedback: 0.7, tone: 1400 }))`. Leave rests. The filter runs on every repeat, so set tone below the source brightness.
+- **Pumping** — `.fx(pump({ every: 0.25, depth: 0.85, release: 0.2 }))`. Apply to the backing and leave the kick out.
+- **Tape stop** — `.fx(stop({ at: 1.5, over: 0.5 }))`. Both values count bars.
+- **Shimmer** — `.fx(shimmer({ pitch: 12, secs: 4, mix: 0.25 }))`. Leave time for the tail.
+- **Gated drums** — `.fx(gated({ hold: 0.2, release: 0.04 }))`. This cuts the dry sound too. Set `dry: 0` to keep it.
+- **Gets more destroyed** — `.fx(dist({ type: 'fold', amount: points([[0, 0], [2, 0.9]]) }))`. Distortion follows input level. Move amount instead of raising gain.
+- **Freeze** — `.fx(freeze({ at: 0.5, size: 0.08, hold: 0 }))`. Capture starts at a bar position. Size is seconds and hold is bars, with zero lasting to the end.
+
+A stack applies effects separately. For shared compression declare `bus('band', comp())` and route the stack with `.to('band')`. Use a send for parallel effects. Save repeated chains with `define` and `.use()`.
+
 ## Live music, beats and loops (Clean Labeled Syntax, `jam()` & Studio)
 
 For live Studio jams, beats, loops, and multi-part arrangements, prefer the clean zero-boilerplate labeled language (zero `import` or `export default` needed in Studio; use `export default jam(...)` whenever rendering via `scene()`, `kit()`, or ES module imports):
 
 1. Read `docs` topics `jam`, `theory`, `styles`, `instruments` (or `docs/LANGUAGE.mdx` / `foley styles <genre>`).
 2. Write a clean labeled song (or classic `export default jam(...)` file):
-   - Set song globals directly: `tempo(96)`, `key('D dorian')`, `bars(8)`, `seed(7)`, `swing(0.56, 16)`, `level(-18)`, `end(true)`.
+   - Set song globals directly: `tempo(96)`, `meter(3)`, `key('D dorian')`, `bars(8)`, `seed(7)`, `swing(0.56, 16)`, `level(-18)`, `end(true)`.
    - Share chords via `let chords = harmony('<Dm9 G13 Cmaj9 A7sus4>')` and derive basslines with `chords.root(2)`.
    - Name tracks on the left (`piano:`, `bass:`, `drums:`, `lead:`), layer kits with `stack(...)`, organize form with `section(name, { bars }, () => { ... })`, and apply global groove with `all(p => p.swing(0.56, 16))`.
    - Pick from 49 CC0 recorded instruments (`grand`, `parlor`, `doublebass`, `ebass`, `cello`, `vibraphone`, `tenorsax`, `realkick`, `realsnare:2`, `realhat`, `fingersnap`, `realshaker`), 6 basic waveforms (`wave('saw', ...)`), 63 synths including crazy voices (`foldlead`, `formantvox`, `neurobass`, `pluckbell`, `grainpad`, `chaosdrone`, `chordstab`, `wobblebass`, `laserzap`, `metalperc`), or inline modular patches `.synth({ wave: 'saw', unison: 5, detune: 18, sub: 0.4, fm: 2.5, ratio: 2, fold: 0.35, filter: 'lp', cutoff: 1400, res: 4 })`.

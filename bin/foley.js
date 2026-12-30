@@ -40,13 +40,17 @@ const COMMANDS = {
     async run([filter]) {
       const { instruments } = await part('jam.js');
       const all = instruments(), q = filter?.trim().toLowerCase() ?? '';
-      const alias = { recorded: 'sample', samples: 'sample', cc0: 'sample', synths: 'synth', builtin: 'built', 'built-in': 'built' }[q] ?? q;
+      const alias = { recorded: 'sample', samples: 'sample', cc0: 'sample', synths: 'synth', patches: 'patch', builtin: 'built', 'built-in': 'built' }[q] ?? q;
+      if (alias === 'patch' || q === 'patch') {
+        const { PATCHES, patchInfo } = await part('patches.js');
+        for (const name of Object.keys(PATCHES)) all[name] = { ...patchInfo(name), from: 'patch' };
+      }
       const entries = Object.entries(all).filter(([name, info]) => !q || info.from === alias || info.group.toLowerCase() === q || (q === 'drums' && info.drum) || name.toLowerCase().includes(q) || info.about.toLowerCase().includes(q));
       if (!entries.length) {
         const groups = [...new Set(Object.values(all).map((x) => x.group))].sort();
         throw new Error(`No instruments matching "${filter}". Try: recorded, synths, built-in, ${groups.join(', ')}`);
       }
-      const SOURCES = [['sample', 'Recorded (CC0 1.0)'], ['synth', 'Synths'], ['built', 'Built-in']];
+      const SOURCES = [['sample', 'Recorded (CC0 1.0)'], ['synth', 'Synths'], ['built', 'Built-in'], ['patch', 'Patches']];
       const bySource = Object.fromEntries(SOURCES.map(([k]) => [k, entries.filter(([, x]) => x.from === k)]));
       const lines = [];
       for (const [key, title] of SOURCES) {
@@ -59,6 +63,10 @@ const COMMANDS = {
       const data = { filter: filter ?? null, count: entries.length, instruments: Object.fromEntries(entries), groups: Object.fromEntries(SOURCES.map(([k]) => [k, bySource[k].map(([n]) => n)])) };
       return { data, text: lines.join('\n').trimEnd() };
     } },
+  listen: analysis('<audio | song>', 'describe a sound, or the tempo, key, chords, groove and mix of music', {from:[NUMBER,'start in seconds'],to:[NUMBER,'end in seconds'],as:[TEXT,'sound or music, when the guess is wrong'],track:[YES,'with --json: the raw point-by-point track of a sound']}),
+  match: analysis('<reference.wav | reference.mp3> <song>', 'compare a song with a reference and suggest controls', {as:[TEXT,'sound or music, when the guess is wrong']}),
+  audition: analysis('[song]', 'render and measure a voice, patch or effect', {track:[YES,'with --json: the raw point-by-point track'],patch:[TEXT,'voice name or patch object expression'],fx:[TEXT,'effect name or factory call'],phrase:[TEXT,'note pattern, default A3'],out:[TEXT,'output folder within the project']}),
+  describe: analysis('<name>', 'show options, ranges and an example', {}),
   styles: { takes: '[name]', optional: true, about: 'list musical styles, or print a full guide for one style', flags: {},
     async run([name]) {
       const { STYLES, style, styleList } = await part('styles.js');
@@ -118,7 +126,7 @@ function read(name, args) {
     if (type !== TEXT && !Number.isFinite(Number(value))) throw new Usage(`--${key} needs a number, got "${value}"`);
     o[key] = type === TEXT ? value : Number(value);
   }
-  const most = command.takes ? 1 : 0;
+  const most = name === "match" ? 2 : command.takes ? 1 : 0;
   if (words.length > most) throw new Usage(`${name} takes ${most ? 'one thing' : 'nothing'}, got ${words.length}: ${words.join(' ')}`);
   if (most && !words.length && !command.optional) throw new Usage(`${name} needs ${command.takes}`);
   return { words, o };
@@ -139,4 +147,13 @@ try {
 } catch (e) { // 2: the command was written wrong. 1: it did not work out
   if (json) await print(JSON.stringify({ ok: false, error: { type: e instanceof Usage ? 'usage' : 'error', message: e.message } }, null, 2)); else process.stderr.write(`${e.message}\n${e instanceof Usage && COMMANDS[name] ? `See: ${NAME} ${name} --help\n` : ''}`);
   process.exitCode = e instanceof Usage ? 2 : 1;
+}
+
+function analysis(takes, about, flags) {
+  return { takes, about, optional: !takes.includes('reference') && takes !== '<name>', flags: takes === '<name>' ? {} : { ...flags, code: [TEXT, 'inline song code'], ...LIMITS },
+    async run([first, second], o) {
+      const { agentCommand } = await part('render.js');
+      const { text, ...data } = await agentCommand(name, { ...o, name: first, ref: first, path: name === 'match' ? second : first });
+      return { data, text: text ?? JSON.stringify(data, null, 2) };
+    } };
 }

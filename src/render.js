@@ -1,9 +1,10 @@
 // render(): code (text or a path) in, finished sound out: a WAV, a report, a picture of the sound, and the video with the sound on it.
 import { spawn } from 'node:child_process';
-import { copyFileSync, existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, realpathSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
-import { homedir } from 'node:os';
+import { mkdtempSync, copyFileSync, existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, realpathSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { tmpdir, homedir } from 'node:os';
 import { basename, dirname, extname, isAbsolute, join, relative, resolve } from 'node:path';
-import { NAME, checkOptions, db } from './dsp.js';
+import { listen, likeness } from './ear.js';
+import { SR, NAME, checkOptions, db } from './dsp.js';
 import { inside, runFile } from './run.js';
 
 export const VIDEO = { '.mp4': 'aac', '.mov': 'aac', '.m4v': 'aac', '.mkv': 'aac', '.webm': 'libopus' }; // which sound format each kind of file can hold
@@ -138,4 +139,260 @@ export function describe(r) {
   if (r.logs) lines.push('', 'Printed by the code:', r.logs.trimEnd());
   if (r.boundary) lines.push('', `Ran for ${r.took} s in a closed process. Network: ${r.boundary.network}. Files: ${r.boundary.files}.`);
   return lines.join('\n');
+}
+
+
+export function inlineFile(code) {
+  if (!code?.trim()) throw Error('Empty code. Supply a song or a module with export default');
+  return saveCode(mkdtempSync(join(tmpdir(), 'foley-song-')), code).file;
+}
+
+// Force the demuxer too: a playlist disguised as audio must never open other files.
+export async function decodeReference(path, signal) {
+  const format = extname(path).slice(1).toLowerCase(),
+    info = statSync(path);
+  if (!info.isFile() || !['wav', 'mp3'].includes(format) || !info.size || info.size > 64 * 1024 ** 2)
+    throw Error(path + ': use a nonempty WAV or MP3 file up to 64 MiB and 120 seconds');
+  const bytes = await new Promise((done, fail) => {
+    const p = spawn(
+      'ffmpeg',
+      [
+        '-v',
+        'error',
+        '-xerror',
+        '-nostdin',
+        '-protocol_whitelist',
+        'file,pipe',
+        '-f',
+        format,
+        '-i',
+        'file:' + resolve(path),
+        '-map',
+        '0:a:0',
+        '-ac',
+        '2',
+        '-ar',
+        String(SR),
+        '-f',
+        'f32le',
+        'pipe:1',
+      ],
+      { signal, timeout: 20000, killSignal: 'SIGKILL' },
+    );
+    const chunks = [];
+    let size = 0;
+    p.stdout.on('data', (b) => {
+      size += b.length;
+      if (size > 120 * SR * 8) {
+        p.kill('SIGKILL');
+        fail(Error(path + ': too long. Trim audio to 120 seconds'));
+      } else chunks.push(b);
+    });
+    p.on('error', (e) => fail(Error(e.code === 'ENOENT' ? INSTALL : e.message)));
+    p.on('close', (status) =>
+      status === 0 && size ? done(Buffer.concat(chunks)) : fail(Error('Cannot decode ' + path + '. Export a valid WAV or MP3 and retry')),
+    );
+  });
+  const L = new Float32Array(bytes.length / 8),
+    R = new Float32Array(L.length);
+  for (let j = 0; j < L.length; j++) {
+    L[j] = bytes.readFloatLE(j * 8);
+    R[j] = bytes.readFloatLE(j * 8 + 4);
+    if (!Number.isFinite(L[j] + R[j])) throw Error(path + ': invalid samples. Export PCM WAV');
+  }
+  return { L, R };
+}
+
+async function catalog() {
+  const { instruments } = await import('./jam.js');
+  const { FX } = await import('./fx.js');
+  const patches = await import('./patches.js');
+  return { voices: instruments(), FX, ...patches };
+}
+
+// Read the trusted Part declarations and their numeric limits without
+// evaluating source. Method examples supply concrete arguments for callbacks.
+const examples = {
+  voice: "'felt'",
+  sound: "'felt'",
+  synth: "'felt'",
+  anchor: "'A3'",
+  split: 'p => p.pan(.4)',
+  chunk: '4, p => p.rev()',
+  label: "'lead'",
+  color: "'#ffee55'",
+  name: "'lead'",
+  fast: '2',
+  slow: '2',
+  every: '4, p => p.rev()',
+  sometimes: '.5, p => p.rev()',
+  off: '.25, p => p.rev()',
+  late: '.125',
+  early: '.125',
+  ply: '2',
+  chop: '4',
+  hits: "'x ~'",
+  mask: "'x ~'",
+  struct: "'x ~'",
+  rhythm: "'x ~'",
+  euclid: '3, 8',
+  bars: '0, 2',
+  add: '7',
+  transpose: '7',
+  octave: '4',
+  scale: "'minor'",
+  space: "'room'",
+  duck: "'kick'",
+  fx: 'delay({})',
+  send: "'space', .3",
+  to: "'drums'",
+  set: "'filter.cutoff', 600",
+  use: "'dubstab', .5",
+};
+const patchRanges = {
+  'osc.tune': [-96, 96],
+  'osc.cents': [-1200, 1200],
+  'osc.unison': [1, 16],
+  'osc.detune': [0, 200],
+  'osc.spread': [0, 1],
+  'filter.cutoff': [20, 20000],
+  'filter.res': [0, 1],
+  'filter.drive': [0, 1],
+  'lfo.rate': [0, 200],
+  'env.amp': [
+    [0, 60],
+    [0, 60],
+    [0, 1],
+    [0, 60],
+  ],
+  drive: [0, 1],
+  glide: [0, 10],
+  level: [-60, 0],
+};
+export async function describeName(name) {
+  const kind = name.startsWith('.') ? 'method' : name.match(/^(voice|patch|effect|method):/)?.[1];
+  name = name.replace(/^(?:\.|(?:voice|patch|effect|method):)/, '').replace(/\(\)$/, '');
+  const { voices, FX, PATCHES, patchInfo } = await catalog();
+  const source = readFileSync(new URL('./jam.js', import.meta.url), 'utf8');
+  const options = Object.fromEntries(
+    [
+      ...(source
+        .split('const KNOBS = {')[1]
+        ?.split('};')[0]
+        .matchAll(/(\w+):\s*\[([\d.-]+),\s*([\d.-]+)\]/g) ?? []),
+    ].map(([, k, a, b]) => [k, [+a, +b]]),
+  );
+  const methods = Object.fromEntries(
+    [
+      ...source
+        .split('class Part {')
+        .at(-1)
+        .split('\n}')[0]
+        .matchAll(/^  ([a-z]\w*)\(([^)]*)\)/gm),
+    ].map(([, k, args]) => [k, args]),
+  );
+  options.cutoff = options.lowpass;
+  options.res = options.q;
+  if ((!kind || kind === 'effect') && Object.hasOwn(FX, name))
+    return { name, kind: 'effect', ...FX[name], example: "wave('felt','A3').fx(" + name + '({}))' };
+  if ((!kind || kind === 'patch') && Object.hasOwn(PATCHES, name))
+    return {
+      name,
+      kind: 'patch',
+      ...patchInfo(name),
+      options: patchRanges,
+      example: "patch('preview',{from:'" + name + "'})\ndemo: wave('preview','A3')",
+    };
+  if ((!kind || kind === 'voice') && Object.hasOwn(voices, name))
+    return {
+      name,
+      kind: 'voice',
+      ...voices[name],
+      options,
+      example: voices[name].drum ? "beat('" + name + "','x ~')" : "wave('" + name + "','A3')",
+    };
+  if ((!kind || kind === 'method') && (Object.hasOwn(methods, name) || Object.hasOwn(options, name))) {
+    const args = methods[name] ?? 'value';
+    const range =
+      options[name] ??
+      {
+        fast: [1 / 64, 64],
+        slow: [1 / 64, 64],
+        ply: [1, 64],
+        chop: [1, 64],
+        add: [-48, 48],
+        transpose: [-48, 48],
+        octave: [0, 8],
+        invert: [-6, 6],
+      }[name];
+    return {
+      name,
+      kind: 'method',
+      args,
+      range,
+      example: "wave('felt','A3')." + name + '(' + (examples[name] ?? (range ? (range[0] + range[1]) / 2 : '')) + ')',
+    };
+  }
+  throw Error('Unknown name "' + name + '". Choose: ' + Object.keys({ ...voices, ...PATCHES, ...FX, ...options, ...methods }).join(', '));
+}
+
+export async function agentCommand(command, o) {
+  if (command === 'describe') return describeName(o.name);
+  let { code, path, patch, fx, phrase = 'A3', timeout, memory, signal, from, to, as, track } = o;
+  if (code !== undefined && path !== undefined) throw Error('Give code or path, not both');
+  const audition = command === 'audition';
+  if (audition && (patch !== undefined || fx !== undefined)) {
+    if ((patch !== undefined && fx !== undefined) || path) throw Error('Choose one patch, fx or song path');
+    const value = (patch ?? fx).trim(),
+      named = /^[\w-]+$/.test(value);
+    if (!value) throw Error('Empty audition. Give a patch name or effect call');
+    if (fx && !named) {
+      const call = /^(\w+)\s*\(/.exec(value)?.[1],
+        { FX } = await catalog();
+      if (call && !Object.hasOwn(FX, call)) throw Error('Unknown effect "' + call + '". Choose: ' + Object.keys(FX).join(', '));
+    }
+    // Compile through the normal song path. A local patch declaration may
+    // introduce a name absent from the built-in catalog.
+    const local = patch && named && code && [...code.matchAll(/\bpatch\s*\(\s*['"]([^'"]+)['"]/g)].some(m => m[1] === value);
+    const item = named && !local ? await describeName(value) : null;
+    if (item && !(fx ? item.kind === 'effect' : ['voice', 'patch'].includes(item.kind)))
+      throw Error(value + ' is a ' + item.kind + '. Choose a ' + (fx ? 'named effect' : 'voice or patch'));
+    const custom = patch && !local && item?.kind !== 'voice';
+    const voice = custom ? 'preview' : patch ? value : 'felt';
+    const spec = named ? JSON.stringify({ from: value }) : value;
+    code = [
+      'tempo(120)\nbars(1)\nroom(0)\nhuman(0)',
+      code ?? '',
+      custom ? "patch('preview', " + spec + ')' : '',
+      'demo: wave(' + JSON.stringify(voice) + ',' + JSON.stringify(phrase) + ')' + (fx ? '.fx(' + value + (named ? '({})' : '') + ')' : ''),
+    ].join('\n');
+  }
+  if (!path && code === undefined) throw Error('Give a song path or inline code' + (audition ? ', --patch or --fx' : ''));
+  const ref = command === 'match' ? await decodeReference(o.ref, signal) : null;
+  // Plain data: the text comes with it, the raw track of a sound only when asked for.
+  const result = (clip, song) => {
+    const heard = ref ? likeness(ref, clip, { as, song }) : listen(clip, { from, to, as });
+    const { track: points, ...data } = heard;
+    if (data.onsets?.length > 32) data.onsets = data.onsets.slice(0, 32);
+    return { ...data, ...(track && points ? { track: points } : {}), ...(heard.sketch ? { sketch: heard.sketch } : {}), text: heard.text };
+  };
+  if (!audition && path && !/\.m?js$/.test(path)) return result(await decodeReference(path, signal));
+  const file = path ? realpathSync(path) : inlineFile(code);
+  let out,
+    keep = false;
+  try {
+    out = audition ? o.out : mkdtempSync(join(dirname(file), '.foley-listen-'));
+    const r = await runFile(file, { timeout, memory, signal, out, spectrogram: audition });
+    if (!r.ok) throw Error(r.error.text);
+    if (!r.wav) throw Error('A kit has multiple sounds. Export one sound or song');
+    const { song, ...report } = r.report ?? {};
+    const measurements = result(await decodeReference(r.wav, signal), song);
+    keep = audition;
+    if (!audition) return measurements;
+    const { text, ...measured } = measurements;
+    return { measurements: measured, wav: r.wav, spectrogram: r.spectrogram, report: r.report && report, text: text + '\nwav: ' + r.wav + (r.spectrogram ? '\nspectrogram: ' + r.spectrogram : '') };
+  } finally {
+    if (!keep && !path) rmSync(dirname(file), { recursive: true, force: true });
+    else if (!audition && out) rmSync(out, { recursive: true, force: true });
+  }
 }

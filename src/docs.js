@@ -8,6 +8,7 @@ import { INSTRUMENTS } from './instruments.js';
 import { instruments, jam } from './jam.js';
 import { libraryInfo } from './library.js';
 import { CHORD, music } from './music.js';
+import { PATCHES, patchInfo } from './patches.js';
 import { LIMITS } from './report.js';
 import { VIDEO } from './render.js';
 import { SCALES } from './theory.js';
@@ -45,7 +46,7 @@ const byGroup = (entries) => {
 const catalog = () => {
   const all = Object.entries(instruments());
   const pick = (from) => all.filter(([, info]) => info.from === from);
-  const rec = pick('sample'), syn = pick('synth'), built = pick('built');
+  const rec = pick('sample'), syn = pick('synth'), built = pick('built'), patches = Object.keys(PATCHES).map((name) => [name, patchInfo(name)]);
   return [
     `### Recorded — CC0 1.0 (${rec.length}, licences in \`samples/SOURCES.md\`)`,
     byGroup(rec),
@@ -55,14 +56,17 @@ const catalog = () => {
     '',
     `### Built-in (${built.length})`,
     byGroup(built),
+    '',
+    `### Patches (${patches.length}, play as \`patch:name\`)`,
+    byGroup(patches),
   ].join('\n');
 };
 const styleSummary = () => {
   if (!STYLES) return 'Styles data (`src/styles.js`) is not installed in this copy.';
   return Object.values(STYLES).map((s) => {
     const bpm = Array.isArray(s.bpm) ? `${s.bpm[0]}-${s.bpm[1]} (${s.defaultBpm})` : `${s.defaultBpm ?? s.bpm}`;
-    const palette = [...new Set(Object.values(s.instruments || {}).flat())].slice(0, 6).join(', ');
-    return `- \`${s.id}\` (${s.name}): ${bpm} BPM, swing ${s.swing}/${s.swingOn} | ${s.keys[0]} | \`${s.progressions[0]}\` | ${palette}`;
+    const palette = [...new Set(Object.values(s.instruments || {}).flat())].slice(0, 3).join(' ');
+    return `- \`${s.id}\` ${bpm} BPM, swing ${s.swing}/${s.swingOn} | ${s.keys[0]} | \`${s.progressions[0]}\` | ${palette}`;
   }).join('\n');
 };
 
@@ -82,12 +86,11 @@ const PARTS = {
     const nRec = all.filter((i) => i.from === 'sample').length, nSyn = all.filter((i) => i.from === 'synth').length, nBuilt = all.filter((i) => i.from === 'built').length;
     return `# ${NAME}: sound effects and live-coded music as code
 
-${NAME} does two things from JavaScript: procedural sound design (\`sound()\`, \`scene()\`, \`kit()\`, \`library\`) and live-coded pattern music (clean labeled syntax or \`jam()\`, signals, music theory, styles, ${nRec} CC0 1.0 recordings, ${nSyn} synths, ${nBuilt} built-ins, and a browser Studio with interactive \`/docs\` guide from \`docs/LANGUAGE.mdx\`). No AI audio model is used. Same code, same audio.
-You cannot hear. Every render returns a report (and spectrogram): read them and fix what they say.
+${NAME} generates effects and music in JS with ${nRec} CC0 recordings, ${nSyn} synths and ${nBuilt} built-ins. Same seed and code, same audio. Check the report and spectrogram. You cannot hear.
 Times are in seconds (or bars inside \`jam()\`), levels in dB, pan -1 (left) to 1 (right).
 
 ## The file you write
-One JS file (\`sound.js\` or \`beat.js\`) importing from '${NAME}' with one \`export default\`: \`jam()\`, \`scene()\`, \`kit()\`, \`sound()\`, or \`music()\`. Studio & \`compileSong()\` also run zero-boilerplate labeled songs (\`tempo()\`, \`key()\`, \`piano: harmony(...)\`) without imports/exports — see \`docs/LANGUAGE.mdx\`.
+One JS file (\`sound.js\` or \`beat.js\`) importing from '${NAME}' with one \`export default\`: \`jam()\`, \`scene()\`, \`kit()\`, \`sound()\`, or \`music()\`. Studio & \`compileSong()\` also run labeled songs (\`tempo()\`, \`key()\`, \`piano: harmony(...)\`) without imports/exports — see \`docs/LANGUAGE.mdx\`.
 
 \`\`\`js
 import { sound, music, scene } from '${NAME}';
@@ -111,30 +114,30 @@ export default scene({ length: 6 }, [   // for a video: scene({ video: 'clip.mp4
 
 Only these can be imported: '${NAME}', your own files ('./parts.js', .json) and a few harmless node: modules (node:fs reads inside the project folder only). No network, no packages, no writing files. Math.random() is blocked: use \`s.R()\` (0..1, seeded) inside sounds.
 
-\`wav(clip)\` writes 24-bit stereo PCM. Use \`wav(clip, { bits: 16 })\` for dithered 16-bit. Game kits are exported at 16 bits to stay small.
+\`wav(clip)\` writes 24-bit stereo; \`wav(clip, { bits: 16 })\` dithered 16-bit, as game kits are.
 
-## Commands (MCP has \`takes\`, \`scan\`, \`render\`, \`check\`, \`review\`, \`kit\`, \`docs\`, \`studio\`)
+## Commands
 - \`${NAME} scan <page.html | video | game-folder>\` moments that may need a sound, and which to leave silent
 - \`${NAME} render sound.js [--video clip.mp4] [--keep-audio]\` writes the WAV, report.json, spectrogram.png and the video with sound. \`--code '...'\` or \`-\` (stdin) with \`--dir\` also works
 - \`foley takes song.js --count 4 --target film --out best.wav\` ranks seeds 1..count (1..64), writes the winner. Other targets: ambient, beat, sfx.
 - \`${NAME} check sound.js\` the report only, writes nothing
 - \`foley studio [file.js | dir]\` plays songs live.
-- \`${NAME} review sound.js\` a page where a person listens, moves and adjusts cues in a \`scene()\` (\`--export out.html\` makes one file to send)
+- \`${NAME} review sound.js\` a page to hear, move and adjust the cues of a \`scene()\` (\`--export out.html\`: one file to send)
 - \`${NAME} kit sound.js\` game sounds as WAV files
-- \`${NAME} instruments [group]\` list recorded CC0, synth and built-in instruments (or filter by group/search)
-- \`${NAME} styles [name]\` musical style guides with BPM, keys, progressions, groove and starter code
+- \`${NAME} instruments [group]\` list recorded CC0, synth and built-in instruments
+- \`${NAME} styles [name]\` BPM, keys, progressions, groove and starter code
 - \`${NAME} docs [topic]\`, \`${NAME} mcp\`
 The output goes to \`<name>-out/\` inside the project folder (\`out\` changes it).
 
 For songs see \`jam\`, \`theory\`, \`styles\` and \`instruments\`.
 
 ## Adding sound to a video
-1. \`scan\` the video, then LOOK at the frame pictures it lists. What is on screen decides the sound; the list only says when something moves.
+1. \`scan\` the video, then LOOK at the frame pictures it lists. The picture decides the sound; the list only says when.
 2. Put sound.js in the folder of the video (MCP: give that folder as \`dir\`), or in a folder of its own with a copy of the video. Name the video in the code, \`scene({ video: 'clip.mp4' }, ...)\`, so render, check and review all find it. It can be ${Object.keys(VIDEO).join(' ')}.
-3. Write a few sounds at the scanned times (not every moment), plus quiet music (\`music()\` or \`jam()\`) if it suits the piece.
-4. \`render\`. The original video is never changed: \`<name>-out/<video>-sound.<ext>\` is a new file with the picture copied untouched and the same length. Its own sound is replaced unless keepAudio is true (12 dB quieter) or a number of dB.
-5. Fix every note in the report, look at the spectrogram, render again.
-6. Give the person the path of the new video, say in a sentence or two what you put where, say that levels and timing were checked but nobody has listened yet, and offer \`review\`.
+3. Write a few sounds at the scanned times, plus quiet music (\`music()\` or \`jam()\`) if it suits the piece.
+4. \`render\`. The original is never changed: \`<name>-out/<video>-sound.<ext>\` is a new file with the picture copied untouched and the same length. Its own sound goes, unless keepAudio is true (12 dB quieter) or a number of dB.
+5. Fix every report note, look at the spectrogram, render again.
+6. Give the person the path of the new video, say briefly what you put where and that levels and timing were checked but nobody has listened yet, and offer \`review\`.
 
 ## Adding sound to a web animation
 1. \`scan\` the .html file or address. Times are when each thing is seen.
@@ -238,8 +241,14 @@ export default scene({ length: 4 }, [
   jam: (l) => `## jam(options, code) & Clean Song Syntax: live-coded pattern music
 \`jam({ ${l.jam} }, (j) => { ... })\` — one cycle is one bar. Loops by default (\`end: true\` lets tails ring). Works standalone, in \`scene()\`, \`kit()\`, and Studio.
 
+### Sound design
+- \`patch(name, spec)\` builds a synth or extends one with \`from\`. Only patches take \`.set(path, value)\`. Use \`.voice('patch:acid')\` for the patch, \`.voice('acid')\` for the older synth.
+- Move macros, knobs and numeric effects with \`points\` (bars), \`lfo\` (Hz or synced cycles/bar) or \`signal\` (function of bar).
+- \`.fx()\` chains in order per stack member. Use \`.to()\` for a shared bus, \`.send()\` for a parallel copy, \`mainfx()\` before mastering. Reuse chains with \`define\` and \`.use()\`.
+- Run \`foley describe patch:acid\` for controls, \`audition\` for a phrase, \`listen\` for measurements and \`match\` for comparison with local audio.
+
 ### Song settings
-In Studio or \`compileSong(code)\`, write \`tempo(96)\`, \`key('D minor')\`, \`bars(8)\` and labeled tracks. See docs/LANGUAGE.mdx for a solemn song.
+In Studio or \`compileSong(code)\`, write \`tempo(96)\`, \`meter(3)\` (beats in a bar, 2 to 12, default 4), \`key('D minor')\`, \`bars(8)\` and labeled tracks.
 Use these settings as calls, jam options or j methods:
 - \`space\` defaults to room. Choose chamber, plate, stage, hall or cathedral (generated impulses, no room recordings), or { type, secs, wet } (0 < secs <= 60, wet 0..1). Override per part with \`.space(name)\`. \`.room(x)\` sends 0..2 (global room 0.12 before instrument scaling).
 - \`human\` 0..1 (0.3), \`drift\` 0..1 follows human (up to 11 ms). \`rubato\` 0..1 breathes over four bars, \`ritard\` slows the last 0..64 bars (no loop). Both default 0.
@@ -254,7 +263,7 @@ Use these settings as calls, jam options or j methods:
 
 ### Pattern syntax
 - Spaces split the bar equally (\`'C4 E4 G4 B4'\`); \`[a b]\` group; \`<a b>\` one per bar; top-level \`|\` splits bars
-- \`a*3\` faster; \`a/2\` slower; \`a!3\` repeat 3 slots; \`a@3\` weight 3x; \`~\` / \`.\` rest; \`-\` hold; \`a,b\` stack
+- \`a*3\` faster; \`a/2\` slower; \`a!3\` repeat 3 slots; \`a@3\` weight 3x; \`~\` / \`.\` rest; \`-\` hold; \`a,b\` parallel sequences, \`[A4,C5] ~\` pair then rest, \`A1^\` accent, \`A1_\` slide
 - \`x(3,8)\` / \`x(3,8,2)\` Euclid spread; \`a?\` / \`a?0.3\` seeded drop; \`[a|b]\` seeded choice
 - Words: notes (\`C4\`, \`Bb3\`), voice-led chords (\`Gm9\`, \`Fmaj9/A\`), scale degrees (\`1\`..\`15\`, \`b3\`, \`#4\`), roman numerals (\`ii9 V13\`), drum hits (\`X x o g\`, \`1\`-\`9\`), or drum names in \`j.play('drums', ...)\` / \`s(...)\`.
 
@@ -387,7 +396,7 @@ export default music({ bpm: 100, swing: 0.56, swingOn: 16, loop: true }, (m) => 
 \`\`\``,
 
   instruments: () => `## Instruments
-All recorded (CC0 1.0), synth (waves, studio & wild voices), inline \`.synth({...})\`, and built-ins share one namespace. Pin drum takes with \`'realsnare:2'\`; load custom WAVs via \`samples({...})\` / \`registerSamples()\`. Run \`${NAME} instruments [group]\` for descriptions.
+Load custom WAVs via \`samples({...})\` / \`registerSamples()\`. Run \`${NAME} instruments [group]\` for descriptions.
 
 ${catalog()}
 

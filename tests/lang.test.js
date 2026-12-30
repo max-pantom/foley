@@ -112,3 +112,11 @@ test('a multi-track labeled song renders and can be reported', () => {
   assert.equal(result.summary.music, 1);
   assert.match(result.text, /labeled score/);
 });
+
+test('meter sets the beats in a bar, and a wrong one says so', () => {
+  const waltz = compileSong(`tempo(90)\nmeter(3)\nbars(2)\npiano: note('C4 E4 G4')`);
+  assert.equal(waltz.meter, 3);
+  assert.ok(Math.abs(waltz.timeOf(1) - 2) < 1e-9, 'three beats at 90 take two seconds');
+  assert.deepEqual(waltz.events.slice(0, 3).map((e) => e.beat), [0, 1, 2]);
+  assert.throws(() => compileSong(`meter(1)\npiano: note('C4')`).L, /meter is the beats in a bar, 2 to 12, got 1/);
+});

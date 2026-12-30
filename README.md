@@ -105,6 +105,20 @@ Explore available instruments and musical styles:
 
 Every recorded instrument in `samples/` is CC0 1.0 Universal (public domain), with repository, commit, original file path and licence recorded in [`samples/SOURCES.md`](samples/SOURCES.md) and `samples/sources.json`.
 
+## Design a sound
+
+Start from one of 37 patches or build a synth with `patch()`. Here the filter opens over two bars and the delay repeats every three eighth notes in 4/4.
+
+```js
+tempo(120)
+bars(2)
+bass: note('A1^ ~ A1_ E2').voice('patch:acid')
+  .set('open', points([[0, 0], [2, 1]]))
+  .fx(delay({ time: 0.375, feedback: 0.45, tone: 1200, mix: 0.25 }))
+```
+
+Use `foley describe patch:acid` to inspect the controls. The [language guide](docs/LANGUAGE.mdx#8-building-a-synth) covers moving values, all 25 effects and shared buses.
+
 ## Space, performance and export
 
 Try [Vigil](docs/LANGUAGE.mdx#make-it-solemn-or-cinematic) for a complete piano and cello song. Studio live playback approximates the exported master.

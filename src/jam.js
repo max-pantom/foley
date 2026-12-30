@@ -11,6 +11,8 @@ import { SAMPLED, SAMPLE_LEVEL, SAMPLE_SEND, sample } from './samples.js';
 import { SPACES, spaceOf, impulse, convolve } from './space.js';
 import { master as processMaster } from './master.js';
 import { tempoMap, driftAt, readArc, tensionGain, tensionForce, brightScale, brightCut, playsAt, seamGain } from './perform.js';
+import { makePatch } from './patch.js';
+import { PATCHES, patchInfo } from './patches.js';
 import { Fr, parse, cycleOf, fastCycle, held, atoms, period, euclid, chance, patternError, Signal, curve } from './pattern.js';
 
 const { SYNTHS, SYNTH_LEVEL, synthInfo } = synthMod;
@@ -27,21 +29,33 @@ export function instruments() {
   for (const [name, f] of Object.entries(INSTRUMENTS)) out[name] = { group: BUILT[name]?.[0] ?? (f.drum ? 'drums' : 'other'), about: BUILT[name]?.[1] ?? name, drum: !!f.drum, from: 'built' };
   for (const [name, f] of Object.entries(SYNTHS)) out[name] = { group: synthInfo[name]?.group ?? 'synth', about: synthInfo[name]?.about ?? name, drum: !!(f.drum || synthInfo[name]?.group === 'drums'), from: 'synth' };
   for (const [name, x] of Object.entries(SAMPLED)) out[name] = { group: x.group, about: x.about, drum: !!x.drum, from: 'sample' };
+  for (const name of Object.keys(PATCHES)) out[name] ??= { ...patchInfo(name), drum: patchInfo(name).group === 'drums', from: 'patch' };
   return out;
 }
 const HELD = ['strings', 'pad', 'brass', 'tapechoir', 'tapestrings']; // built-ins and synths that hold a note like a section does
 function player(name) {
   const found = playerOf(name);
-  if (found) found.sustained = !found.drum && (Object.hasOwn(SAMPLED, name) ? SAMPLED[name].kind === 'sustain' || found.kind === 'sustain' : HELD.includes(name) || ['pad', 'pads'].includes(synthInfo[name]?.group));
+  if (found && !found.f.patch) found.sustained = !found.drum && (Object.hasOwn(SAMPLED, name) ? SAMPLED[name].kind === 'sustain' || found.kind === 'sustain' : HELD.includes(name) || ['pad', 'pads'].includes(synthInfo[name]?.group));
   return found;
 }
+// The same spec gives the same instrument, so its notes stay made across live edits. A changed spec is another instrument.
+const MADE = new Map();
+function patchPlayer(spec, group = 'other') {
+  const key = JSON.stringify(spec);
+  let f = MADE.get(key);
+  if (!f) { f = makePatch(spec); if (MADE.size > 256) MADE.delete(MADE.keys().next().value); MADE.set(key, f); }
+  const drum = group === 'drums';
+  return { f, drum, bass: group === 'bass', level: f.level, send: group === 'bass' || drum ? 0.3 : 1, sustained: !drum && f.holds && ['pad', 'pads'].includes(group) };
+}
 function playerOf(name) {
+  if (String(name).startsWith('patch:')) { const n = name.slice(6); return Object.hasOwn(PATCHES, n) ? patchPlayer(PATCHES[n], patchInfo(n).group) : null; } // the patch, where an instrument has the same name
   if (Object.hasOwn(SAMPLED, name)) {
     const f = sample(name);
     return { f, kind: f.holds ? 'sustain' : undefined, drum: !!SAMPLED[name].drum, bass: SAMPLED[name].group === 'bass' || SAMPLED[name].kind === 'bass', level: SAMPLE_LEVEL[name] ?? (SAMPLED[name].drum ? -18 : -20), send: SAMPLE_SEND[name] ?? 1, takes: true };
   }
   if (Object.hasOwn(SYNTHS, name)) { const f = SYNTHS[name], group = synthInfo[name]?.group; return { f, drum: !!(f.drum || group === 'drums'), bass: group === 'bass', level: SYNTH_LEVEL[name] ?? -20, send: SEND[name] ?? (group === 'bass' || group === 'drums' ? 0.3 : 1) }; }
   if (Object.hasOwn(INSTRUMENTS, name)) return { f: INSTRUMENTS[name], drum: !!INSTRUMENTS[name].drum, bass: BUILT[name]?.[0] === 'bass', level: LEVEL[name] ?? -20, send: SEND[name] ?? 1, built: true };
+  if (Object.hasOwn(PATCHES, name)) return patchPlayer(PATCHES[name], patchInfo(name).group);
   return null;
 }
 const distance = (a, b) => { let row = Array.from({ length: b.length + 1 }, (_, i) => i); for (let i = 1; i <= a.length; i++) { const next = [i]; for (let j = 1; j <= b.length; j++) next[j] = Math.min(next[j - 1] + 1, row[j] + 1, row[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); row = next; } return row[b.length]; };
@@ -84,6 +98,8 @@ function findPattern(at, pattern, cache) {
 // ---------- reading the words of a pattern for one part ----------
 const HIT = { X: 1, x: 0.75, o: 0.42, g: 0.2 };
 const NOTE_WORD = /^([A-G])([#b]?)(-1|[0-68])?$/; // C7, C9 and C13 are chords; C, C4 and C5 are notes
+// A1^ is an accent, A1_ slides into the next note. Only after a note with its octave, or a degree, so chords like C^ keep their meaning.
+const MARKED = /^([A-G][#b]?(?:-1|[0-68])|[b#]?(?:1[0-5]|[1-9]))([\^_]+)$/;
 const isChord = (w) => { const q = /^[A-G][#b]?(.*?)(\/[A-G][#b]?)?$/.exec(w); return !!q && (Object.hasOwn(CHORD, q[1]) || Object.hasOwn(CHORD, `${q[1]}${q[2] ?? ''}`)); };
 function instrumentSpec(value) {
   const match = /^(.*):(\d+)$/.exec(value);
@@ -99,6 +115,8 @@ function meaning(word, { drum, kit, chordal, names }) {
     if (p) return { kind: 'hit', vel: 0.75, inst: name, take };
     return kit ? `"${word}" is not a drum or sound I know. In j.play('drums', ...) write names: ${Object.entries(instruments()).filter(([, x]) => x.drum).map(([n]) => n).join(' ')}` : `"${word}" is not a hit. A drum pattern takes x (normal), X (loud), o (quiet), g (ghost), 1 to 9 (force), ~ (rest), or a drum name`;
   }
+  const marked = MARKED.exec(word);
+  if (marked) { const m = meaning(marked[1], { drum, kit, chordal, names }); return typeof m === 'string' ? m : { ...m, accent: marked[2].includes('^'), slide: marked[2].includes('_') }; }
   const n = NOTE_WORD.exec(word);
   if (n && !(chordal && n[3] === undefined)) return { kind: 'note', midi: readNote(`${n[1]}${n[2]}${n[3] ?? 4}`) };
   const d = /^([b#]?)(\d{1,2})$/.exec(word);
@@ -114,13 +132,18 @@ const KNOBS = { // name: [low, high]
   force: [0, 1], gain: [-60, 24], pan: [-1, 1], width: [0, 3], attack: [0, 4], decay: [0.005, 30], sustain: [0, 1], release: [0, 10], length: [0, 2],
   lowpass: [20, 20000], highpass: [20, 20000], bandpass: [20, 20000], q: [0.1, 30], drive: [0, 20], crush: [1, 16], fm: [0, 20], detune: [0, 100], vibrato: [0, 1], tremolo: [0, 1], glide: [0, 2], wah: [0, 1], phaser: [0, 1], chorus: [0, 1], stutter: [1, 32], room: [0, 2], rate: [0.01, 40], behind: [-100, 200], roll: [-500, 500], legato: [0, 1], swell: [0, 1],
 };
-function value(where, v, [lo, hi] = [-1e6, 1e6], seed = 0) { // a number, a signal or pattern text -> t => number
+function value(where, v, [lo, hi] = [-1e6, 1e6], seed = 0, clock) { // a number, a signal or pattern text -> t => number
   const check = (x) => { if (!(x >= lo && x <= hi)) throw new Error(`${where} goes from ${lo} to ${hi}, got ${x}`); return x; };
   if (typeof v === 'number') { check(v); return () => v; }
   if (v instanceof Signal) {
-    if (v.ranged) { check(v.o.lo); check(v.o.hi); return (t) => v.at(t, seed); }
-    if (lo === -1 && hi === 1) return (t) => 2 * v.at(t, seed) - 1; // a bare wave sweeps the whole of pan
-    if (lo === 0 && hi <= 3) return (t) => v.at(t, seed);
+    if (v.ranged) { check(v.o.lo); check(v.o.hi); return (t) => v.at(t, seed, clock); }
+    if (v.real) { // points, arithmetic, signal(): the numbers are meant as they are
+      const near = (x) => (x < lo && x > lo - 1e-6 ? lo : x > hi && x < hi + 1e-6 ? hi : x), b = v.bounds;
+      if (b) b.forEach((x) => check(near(x)));
+      return (t) => { const x = near(v.at(t, seed, clock)); if (!(x >= lo && x <= hi)) throw new Error(`${where} goes from ${lo} to ${hi}, got ${x} at bar ${+t.toFixed(3)}`); return x; };
+    }
+    if (lo === -1 && hi === 1) return (t) => 2 * v.at(t, seed, clock) - 1; // a bare wave sweeps the whole of pan
+    if (lo === 0 && hi <= 3) return (t) => v.at(t, seed, clock);
     throw new Error(`${where}: give the signal a range, like sine.range(${lo > 0 ? lo : 1}, ${Math.min(hi, 2000)})`);
   }
   if (typeof v === 'string') {
@@ -135,25 +158,37 @@ function value(where, v, [lo, hi] = [-1e6, 1e6], seed = 0) { // a number, a sign
 
 // ---------- voices: each different note is made once ----------
 const VOICES = new WeakMap(); let cached = 0, caches = [];
-function voiceOf(name, p, note, vel, secs, take) {
+// Notes whose controls move are only good at one place in the song, so they live in their own small store, oldest out first.
+const PASSING = new Map(); let passing = 0;
+const PASSING_MOST = 8e6; // samples: about 64 MB
+function voiceOf(name, p, note, vel, secs, take, more) {
   let mine = VOICES.get(p.f); if (!mine) { VOICES.set(p.f, (mine = new Map())); caches.push(mine); }
   const force = Math.max(1, Math.round(vel * 12)) / 12, size = p.f.long ? secs : p.built && p.drum && name !== 'sweep' ? 0.1 : 1.1 ** Math.round(Math.log(Math.max(0.04, secs)) / Math.log(1.1));
-  const key = `${name} ${note} ${force.toFixed(3)} ${p.f.long ? size : size.toFixed(4)} ${take} ${p.level}`;
-  let v = mine.get(key); if (v) return v;
-  const s = new Sound(rng(hash(key))), hzOf = 440 * 2 ** ((note - 69) / 12);
-  p.f(s, { hz: hzOf, note, secs: size, vel: force, slide: 0, vib: undefined, swell: undefined, ...(p.takes ? { take } : {}) });
+  const plain = `${name} ${note} ${force.toFixed(3)} ${p.f.long ? size : size.toFixed(4)} ${take} ${p.level}`, moving = !!more?.moving, key = more ? `${plain}${more.key}` : plain;
+  const whose = moving ? `${p.f.id ?? (p.f.id = ++patches)} ${key}` : key;
+  let v = (moving ? PASSING : mine).get(whose); if (v) { if (moving) { PASSING.delete(whose); PASSING.set(whose, v); } return v; }
+  // moving controls keep the loudness of the note as the patch is written, so turning something down is heard as quieter
+  const written = moving ? voiceOf(name, p, note, vel, secs, take, more.still) : null;
+  const s = new Sound(rng(hash(plain))), hzOf = 440 * 2 ** ((note - 69) / 12);
+  p.f(s, { hz: hzOf, note, secs: size, vel: force, slide: 0, vib: undefined, swell: undefined, ...(p.takes ? { take } : {}), ...more?.n });
   if (!s.layers.length) throw new Error(`Instrument "${name}" made no sound for note ${note}`);
   if (s.layers.some((l) => l.t0 < 0)) throw new Error(`Instrument "${name}" has a layer that starts before 0`);
-  const y = bounce(s.layers), base = db(p.level) / Math.sqrt(loudness(y));
-  let n = y.L.length; while (n > 64 && Math.abs(y.L[n - 1]) * base < 2e-5 && Math.abs(y.R[n - 1]) * base < 2e-5) n--;
+  const y = bounce(s.layers), loud = loudness(y), gain = written?.heard ? written.gain : db(p.level) / Math.sqrt(loud);
+  let n = y.L.length; while (n > 64 && Math.abs(y.L[n - 1]) * gain < 2e-5 && Math.abs(y.R[n - 1]) * gain < 2e-5) n--;
   const L = y.L.slice(0, n), R = y.R.slice(0, n), f = Math.min(96, n);
-  for (let i = 0; i < n; i++) { L[i] *= base; R[i] *= base; }
+  for (let i = 0; i < n; i++) { L[i] *= gain; R[i] *= gain; }
   for (let i = 0; i < f; i++) { L[n - 1 - i] *= i / f; R[n - 1 - i] *= i / f; }
-  v = { L, R };
-  if ((cached += n) > 3e7) { for (const c of caches) c.clear(); cached = n; }
-  mine.set(key, v);
+  v = { L, R, gain, heard: loud > 1e-9 };
+  if (moving) {
+    for (passing += n; passing > PASSING_MOST && PASSING.size; ) { const [old, x] = PASSING.entries().next().value; PASSING.delete(old); passing -= x.L.length; }
+    PASSING.set(whose, v);
+  } else {
+    if ((cached += n) > 3e7) { for (const c of caches) c.clear(); cached = n; }
+    mine.set(key, v);
+  }
   return v;
 }
+let patches = 0;
 
 // ---------- what is done to one voice. Every step is per note, so notes still add up ----------
 function resample({ L, R }, n, at) { // at(i) -> the place in the voice to read for output sample i
@@ -179,7 +214,7 @@ function shape(voice, ev, when) { // when(i) -> the bar (counted like the part's
   const p = ev.p, onset = when(0), has = (k) => p[k] !== undefined, at = (k, t = onset) => p[k].v(t), rate = (k, d) => (p[k].rate ? p[k].rate(onset) : d);
   let y = voice, own = false;
   const mine = (extra = 0) => { if (!own || extra) { y = copy(y, extra); own = true; } return y; };
-  const vib = has('vibrato') ? at('vibrato') : 0, fm = has('fm') ? at('fm') : 0, det = has('detune') ? at('detune') : 0, glide = has('glide') && ev.from !== null ? at('glide') : 0;
+  const vib = has('vibrato') ? at('vibrato') : 0, fm = has('fm') ? at('fm') : 0, det = has('detune') ? at('detune') : 0, glide = ev.from === null || ev.native ? 0 : has('glide') ? at('glide') : ev.slid ? 0.06 : 0;
   if (vib || fm || glide) {
     const vr = vib ? rate('vibrato', 5.3) : 0, hzNote = 440 * 2 ** ((ev.note - 69) / 12), gap = glide ? ev.from - ev.note : 0;
     let pos = 0, last = 0;
@@ -260,17 +295,17 @@ const friendly = (target, what) => new Proxy(target, { get(t, k) { if (typeof k 
 const COLORS = ['#ff6b6b', '#ffa94d', '#ffd43b', '#69db7c', '#38d9a9', '#4dabf7', '#748ffc', '#da77f2', '#f783ac', '#a9e34b'];
 
 class Part {
-  constructor(root, pat) { this._root = root; this._pat = pat; }
+  constructor(root, pat) { this._root = root; this._pat = pat; this._inner = false; }
   get _seed() { return this._root.seed; }
   _wrap(f) { const old = this._pat, memo = new Map(); this._pat = (c) => { let v = memo.get(c); if (!v) { if (memo.size > 512) memo.clear(); memo.set(c, (v = f(old, c))); } return v; }; return friendlyOf(this); }
   _map(f) { return this._wrap((old, c) => old(c).map(f)); }
   _sub(f, where) {
     if (typeof f !== 'function') throw new Error(`${where} needs a function of the part, like (p) => p.fast(2)`);
-    const sub = new Part(this._root, this._pat), made = f(friendlyOf(sub));
+    const sub = new Part(this._root, this._pat); sub._inner = true; const made = f(friendlyOf(sub));
     if (!made?._pat) throw new Error(`${where}: the function should return the part, like (p) => p.fast(2)`);
     return made._pat;
   }
-  _number(where, v, limits) { const f = value(where, v, limits, this._seed); return (t) => f(t); }
+  _number(where, v, limits) { const time = this._root.time, f = value(where, v, limits, this._seed, (t) => time.of(t)); return (t) => f(t); }
   _knob(name, v, more) { const f = this._number(`.${name}()`, v, KNOBS[name]); return this._map((h) => ({ ...h, p: { ...h.p, [name]: { v: f, ...more } } })); }
   _op() { return ++this._root.ops; }
 
@@ -298,7 +333,7 @@ class Part {
     return this._pitch('.root()', octave, [0, 8], (x) => ({ rootOctave: x }));
   }
   anchor(noteName) { this._root.voicing.around = readNote(noteName); return friendlyOf(this); }
-  _branch(pat) { return new Part({ ...this._root, voicing: { ...this._root.voicing } }, pat); }
+  _branch(pat) { const branch = new Part({ ...this._root, voicing: { ...this._root.voicing } }, pat); branch._inner = true; return branch; }
   split(fn) {
     const left = this._pat;
     const branch = this._branch(left);
@@ -476,6 +511,38 @@ class Part {
     this._root.ducks = true;
     return this._map((h) => ({ ...h, p: { ...h.p, duck: { targets: list, depth, release } } }));
   }
+  // ----- controls, reusable treatments and routing -----
+  /** Moves a control of a patch: a macro name or a path like 'filter.cutoff'. It keeps moving while a note sounds. */
+  set(name, v) {
+    if (typeof name !== 'string' || !name) throw new Error(`.set(name, value) takes a patch control like 'bite' or 'filter.cutoff', got ${JSON.stringify(name)}`);
+    const f = this._number(`.set('${name}')`, v);
+    this._root.sets.add(name);
+    return this._map((h) => ({ ...h, p: { ...h.p, set: { ...h.p.set, [name]: { v: f } } } }));
+  }
+  /** Runs a treatment made with define(name, (p, ...args) => ...). */
+  use(name, ...args) {
+    const f = this._root.defs.get(name);
+    if (!f) throw new Error(`Nothing is defined as "${name}"${meant(String(name), [...this._root.defs.keys()])}. ${this._root.defs.size ? `Use: ${[...this._root.defs.keys()].join(', ')}` : "Write define(name, (p) => p...) first"}`);
+    f(friendlyOf(this), ...args);
+    return friendlyOf(this);
+  }
+  _whole(where) { if (this._inner) throw new Error(`${where} works on the whole part, so it cannot go inside every(), sometimes(), off(), split() and the like`); }
+  /** Effects on everything this part plays, in the order given. */
+  fx(...effects) { this._whole('.fx()'); this._root.chain.push(...readChain('.fx()', effects)); return friendlyOf(this); }
+  /** A copy of this part, after its effects, to a bus declared with bus(name, ...). */
+  send(bus, amount = 0.3) {
+    this._whole('.send()');
+    if (typeof bus !== 'string' || !bus) throw new Error(`.send(bus, amount) takes the name of a bus, got ${JSON.stringify(bus)}`);
+    this._root.sends.set(bus, this._number(`.send('${bus}')`, amount, [0, 2]));
+    return friendlyOf(this);
+  }
+  /** This part goes into a group bus instead of the main mix. */
+  to(bus) {
+    this._whole('.to()');
+    if (typeof bus !== 'string' || !bus) throw new Error(`.to(bus) takes the name of a bus, got ${JSON.stringify(bus)}`);
+    this._root.dest = bus;
+    return friendlyOf(this);
+  }
   mute(on = true) { this._root.mute = !!on; return friendlyOf(this); }
   solo(on = true) { this._root.solo = !!on; return friendlyOf(this); }
   color(css) { if (typeof css !== 'string') throw new Error(`.color() takes a CSS colour as text, like '#4dabf7', got ${css}`); this._root.color = css; return friendlyOf(this); }
@@ -483,6 +550,17 @@ class Part {
 }
 const PROXIES = new WeakMap();
 const friendlyOf = (part) => { let p = PROXIES.get(part); if (!p) PROXIES.set(part, (p = friendly(part, 'method on a part'))); return p; };
+
+// ---------- effects on whole parts, buses and the master ----------
+function readChain(where, effects) {
+  return effects.flat().map((x) => {
+    if (typeof x === 'function') throw new Error(`${where}: call the effect, like ${x.name || 'delay'}(...), not ${x.name || 'delay'}`);
+    if (!x || typeof x.process !== 'function') throw new Error(`${where} takes effects like delay({ time: 3/16 }), reverb() or dist(), got ${JSON.stringify(x) ?? x}`);
+    return x;
+  });
+}
+const linear = (chain) => chain.every((x) => x.linear);
+const tailOf = (chain, barSecs) => Math.min(60, chain.reduce((s, x) => s + (x.tailBars === undefined ? x.tail || 0 : Math.min(x.tail, x.tailBars * barSecs + 0.05)), 0));
 
 // ---------- where the band plays ----------
 function readSpace(value) { // -> { key, type, the settings of an old room or of a new space }
@@ -502,6 +580,7 @@ export function jam(options = {}, code) {
   const silence = { L: new Float32Array(0), R: new Float32Array(0) };
   const checkMaster = (v) => { processMaster(silence, v); return v; };
   const checkArc = (v) => { readArc(v, 1, 0); return v; };
+  const time = { of: (t) => (t * 240) / bpm }; // seconds at bar t; the tempo map takes over once it exists
   checkMaster(mastering); checkArc(options.arc ?? {});
   if (drift !== undefined) range(`${where}: drift`, drift, 0, 1);
   range(`${where}: rubato`, rubato, 0, 1); range(`${where}: ritard (bars at the end that slow down)`, ritard, 0, 64);
@@ -511,8 +590,9 @@ export function jam(options = {}, code) {
   if (asked !== undefined && !(Number.isInteger(asked) && asked > 0 && asked <= 1000)) throw new Error(`${where}: bars is a whole number from 1 to 1000, got ${asked}`);
   const seedNo = typeof seed === 'number' ? seed >>> 0 : hash(seed), keys = [{ at: 0, key: keyOf(key) }], tempos = [], sections = [], roots = [], own = new Map(), sources = new Map();
   let section = null, next = 0;
+  const defs = new Map(), buses = new Map(), mainChain = [];
 
-  const names = () => [...own.keys(), ...Object.keys(instruments())];
+  const names = () => [...new Set([...own.keys(), ...Object.keys(instruments()), ...Object.keys(PATCHES)])];
   const find = (inst) => own.get(inst) ?? player(inst);
   const api = {
     /** j.play('grand', '<Gm9 C13>', { voices: 4, around: 'D4', open: true, root: true }) */
@@ -520,18 +600,18 @@ export function jam(options = {}, code) {
       const { name: inst, take } = instrumentSpec(voice);
       const at = whereCalled(new Error().stack), kit = inst === 'drums' || inst === 'kit', p = kit ? { drum: true } : find(inst);
       if (!p) {
-        throw new Error(`No instrument "${inst}"${meant(String(inst), names())}. Use: ${names().join(', ')}, or 'drums' with drum names in the pattern`);
+        throw new Error(`No instrument "${inst}"${meant(String(inst), [...names(), ...Object.keys(PATCHES).map((x) => `patch:${x}`)])}. Use: ${names().join(', ')}, or 'drums' with drum names in the pattern`);
       }
       checkOptions(`j.play('${inst}')`, opts, ['voices', 'around', 'open', 'root', 'source', 'id', 'patternKind']);
       const { voices = p.bass ? 1 : 4, around = 'D4', open = false, root: withRoot = false } = opts;
       if (!(Number.isInteger(voices) && voices >= 1 && voices <= 6)) throw new Error(`j.play('${inst}'): voices is 1 to 6, got ${voices}`);
       const tree = parse(pattern), words = atoms(tree);
       const parseDrum = opts.patternKind ? opts.patternKind === 'drum' : p.drum;
-      const chordal = opts.patternKind === 'chord' || (!parseDrum && words.some((a) => !NOTE_WORD.test(a.value) && isChord(a.value)));
+      const chordal = opts.patternKind === 'chord' || (!parseDrum && words.some((a) => !NOTE_WORD.test(a.value) && !MARKED.test(a.value) && isChord(a.value)));
       const read = new Map(words.map((a) => { const m = meaning(a.value, { drum: parseDrum, kit, chordal, names: (w) => own.get(w) }); if (typeof m === 'string') throw patternError(pattern, a.s, m); return [a, { ...m, s: a.s, e: a.e, token: a.value }]; }));
       const n = roots.filter((r) => r.inst === inst).length + 1, id = opts.id ?? (n > 1 ? `${inst}-${n}` : inst), partSeed = hash(`${seedNo} ${roots.length} ${inst}`);
       const leaf = held((c) => cycleOf(tree, c, partSeed).map((h) => (h.w.hold ? h : { ...h, w: read.get(h.w), vc: c, p: {}, o: {} })));
-      const root = { id, name: id, label: null, viz: null, inst, player: p, find, take, kit, drum: !!p.drum, color: COLORS[roots.length % COLORS.length], mute: false, solo: false, seed: partSeed, ops: 0, voices: Math.max(2, voices), voicing: { around: readNote(around), voices: Math.max(2, voices), open, root: withRoot }, bass: voices === 1, chords: words.some((a) => ['chord', 'roman'].includes(read.get(a).kind)), leaf, section, src: Object.hasOwn(opts, 'source') ? opts.source : findPattern(at, pattern, sources), targets: new Set(), ducks: false, periods: [period(tree)], led: [], events: new Map(), index: roots.length, space: null, seam: null, raw: new Map() };
+      const root = { id, name: id, label: null, viz: null, inst, player: p, find, take, kit, drum: !!p.drum, color: COLORS[roots.length % COLORS.length], mute: false, solo: false, seed: partSeed, ops: 0, voices: Math.max(2, voices), voicing: { around: readNote(around), voices: Math.max(2, voices), open, root: withRoot }, bass: voices === 1, chords: words.some((a) => ['chord', 'roman'].includes(read.get(a).kind)), leaf, section, src: Object.hasOwn(opts, 'source') ? opts.source : findPattern(at, pattern, sources), time, defs, chain: [], sends: new Map(), dest: null, sets: new Set(), targets: new Set(), ducks: false, periods: [period(tree)], led: [], events: new Map(), index: roots.length, space: null, seam: null, raw: new Map() };
       root.part = new Part(root, leaf);
       roots.push(root);
       return friendlyOf(root.part);
@@ -541,6 +621,29 @@ export function jam(options = {}, code) {
       if (typeof n !== 'string' || typeof f !== 'function') throw new Error(`j.instrument('name', (s, n) => { ... }) needs a name and a function that plays one note`);
       own.set(n, { f, drum, level: lvl, send });
     },
+    /** j.patch('growl', { osc: [...], ... }): your own synth, then played by name. See patch.js for the format. */
+    patch: (n, spec) => {
+      if (typeof n !== 'string' || !n || !spec || typeof spec !== 'object') throw new Error("patch(name, spec) needs a name and an object like { osc: [{ wave: 'saw' }] }");
+      if (n === 'drums' || n === 'kit') throw new Error(`patch("${n}"): that name is taken by drum patterns`);
+      const moving = {}, macros = { ...spec.macros };
+      for (const [k, v] of Object.entries(macros)) if (v instanceof Signal || typeof v === 'string') { moving[k] = value(`patch("${n}") macro ${k}`, v, undefined, seedNo, time.of); macros[k] = moving[k](0); }
+      const group = spec.from && Object.hasOwn(PATCHES, spec.from) ? patchInfo(spec.from).group : 'other';
+      const made = patchPlayer(spec.macros ? { ...spec, macros } : spec, group);
+      own.set(n, Object.keys(moving).length ? { ...made, moving } : made);
+    },
+    /** j.define('dubstab', (p, feedback) => p.voice('stab').fx(delay({ feedback }))), then part.use('dubstab', 0.7). */
+    define: (n, f) => {
+      if (typeof n !== 'string' || !n || typeof f !== 'function') throw new Error("define(name, (p) => p...) needs a name and a function of the part");
+      defs.set(n, f);
+    },
+    /** j.bus('space', reverb({ mix: 1 })): a shared bus. Parts reach it with .send('space', 0.4) or .to('space'). */
+    bus: (n, ...effects) => {
+      if (typeof n !== 'string' || !n) throw new Error("bus(name, ...effects) needs a name, like bus('space', reverb({ mix: 1 }))");
+      const chain = readChain(`bus('${n}')`, effects);
+      buses.set(n, [...(buses.get(n) ?? []), ...chain]);
+    },
+    /** Effects on the whole mix, before mastering. */
+    mainfx: (...effects) => { mainChain.push(...readChain('mainfx()', effects)); },
     section: (title, o, f) => {
       if (typeof title !== 'string' || typeof f !== 'function') throw new Error("j.section is written j.section('verse', { bars: 8 }, (j) => { ... })");
       checkOptions(`j.section("${title}")`, o, ['bars', 'from', 'fade']);
@@ -566,12 +669,29 @@ export function jam(options = {}, code) {
   if (!roots.length) throw new Error(`${where}: no parts. Write j.play('keys', '<Gm9 C13>') or j.play('kick', 'x*4')`);
   for (const r of roots) for (const t of r.targets) if (!roots.some((x) => x !== r && [x.id, x.inst, x.name].includes(t))) throw new Error(`.duck(): no part called "${t}". The parts are: ${roots.map((x) => x.name).join(', ')}`);
 
+  const busNames = [...buses.keys()], partNames = roots.flatMap((r) => [r.id, r.name, r.inst]);
+  const needBus = (where, name) => { if (!buses.has(name)) throw new Error(`${where}: no bus "${name}"${meant(name, busNames)}. ${busNames.length ? `The buses are: ${busNames.join(', ')}` : `Declare it first, like bus('${name}', reverb({ mix: 1 }))`}`); };
+  for (const r of roots) {
+    for (const name of r.sends.keys()) needBus('.send()', name);
+    if (r.dest !== null) needBus('.to()', r.dest);
+    for (const name of r.sets) {
+      if (!r.player.f) continue; // a drum kit: each hit is its own instrument
+      if (!r.player.f.patch) throw new Error(`.set('${name}'): "${r.inst}" is not a patch, so it has no controls to set. ${Object.hasOwn(PATCHES, r.inst) && !own.has(r.inst) ? `There is a patch of the same name that has: play "patch:${r.inst}"` : 'Use .lowpass(), .drive() and the like, or play a patch'}`);
+      if (!r.player.f.knobs.includes(name)) throw new Error(`.set('${name}'): the patch "${r.inst}" has no control "${name}"${meant(name, r.player.f.knobs)}. It has: ${r.player.f.knobs.join(', ')}`);
+    }
+  }
+  for (const fx of [...mainChain, ...roots.flatMap((r) => r.chain), ...[...buses.values()].flat()]) {
+    if (typeof fx.key === 'string' && !buses.has(fx.key) && !partNames.includes(fx.key)) throw new Error(`${fx.kind}({ key: '${fx.key}' }): no part or bus called "${fx.key}"${meant(fx.key, [...partNames, ...busNames])}. Use: ${[...roots.map((r) => r.name), ...busNames].join(', ')}`);
+  }
+  const routed = !!(mainChain.length || roots.some((r) => r.chain.length || r.sends.size || r.dest !== null));
+
   // ---------- time, key, form ----------
   const total = asked ?? (sections.length ? Math.max(...sections.map((s) => s.from + s.bars)) : Math.min(64, Math.max(1, ...roots.flatMap((r) => r.periods))));
   if (ritard && options.loop) throw new Error(`${where}: loop cannot be used with ritard, because a loop has no ending`);
   const loop = options.loop ?? !(end || ritard), wraps = !!(sections.length || loop);
   const { timeOf, barOf } = tempoMap(bpm, tempos, meter, { rubato, ritard, total, wraps, seed: seedNo });
-  const arc = readArc(arcs, total, seedNo), strays = drift ?? human;
+  time.of = (t) => timeOf(Math.max(0, t));
+  const arc = readArc(arcs, total, seedNo, time.of), strays = drift ?? human;
   const form = [...sections].sort((a, b) => a.from - b.from), plays = (s, inst) => roots.some((r) => r.section === s && r.inst === inst);
   for (const r of roots) { // at a seam with a fade, players who arrive grow in and players who leave die away
     const s = r.section; if (!s?.fade) continue;
@@ -579,6 +699,7 @@ export function jam(options = {}, code) {
     r.seam = { bars: s.bars, fade: s.fade, rise: !!before && !plays(before, r.inst), fall: !!after && !plays(after, r.inst) };
   }
   keys.sort((a, b) => a.at - b.at);
+  let slowest = 0; const slowestBar = () => { if (!slowest) for (let b = 0; b <= total; b++) slowest = Math.max(slowest, timeOf(b + 1) - timeOf(b)); return slowest; };
   const wrap = (c) => (wraps ? ((c % total) + total) % total : c);
   const keyAt = (bar) => keys.findLast((k) => k.at <= bar + 1e-9)?.key ?? keys[0].key;
   const local = (root, C) => { // -> [the part's own cycle number, how far that is from the song's] or null when the part is silent
@@ -637,8 +758,8 @@ export function jam(options = {}, code) {
         const bar = off + swung(onset, sw), dur = Math.max(1e-4, off + swung(h.e.value, sw) - bar), t = timeOf(bar), stepSecs = timeOf(bar + dur) - t, songBar = wrap(C) + (bar - C);
         const knob = (k, d) => (p[k] ? p[k].v(onset) : d);
         const secs = Math.max(0.02, stepSecs * knob('length', pl.drum || o.slice ? 1 : 0.95));
-        const base = o.vel ?? w.vel ?? 0.75, beats = h.b.value * meter;
-        if (base < 0.9 && Math.abs(beats - Math.round(beats)) > 1e-6 && !playsAt(arc.density(songBar), chance(root.seed, 'thin', C, h.b))) return;
+        const base = Math.min(1, (o.vel ?? w.vel ?? 0.75) + (w.accent ? 0.25 : 0)), beats = h.b.value * meter;
+        if (base < 0.9 && !w.slide && Math.abs(beats - Math.round(beats)) > 1e-6 && !playsAt(arc.density(songBar), chance(root.seed, 'thin', C, h.b))) return;
         let notes, chordName = null;
         if (w.kind === 'hit') notes = [60 + (o.add || 0) + (o.trans || 0)];
         else if (w.kind === 'note') notes = [w.midi + (o.add || 0) + (o.trans || 0) + ((o.oct ?? 4) - 4) * 12];
@@ -663,11 +784,11 @@ export function jam(options = {}, code) {
         const src = root.src === null || w.s === undefined ? null : typeof root.src === 'function' ? root.src(w.s, w.e) : [root.src + w.s, root.src + w.e];
         notes.forEach((note, k) => {
           const strum = p.roll ? 0 : k * 0.007, jitter = (chance(root.seed, 'hand', h.b, note) - 0.5) * 0.16 * human, note_ = clamp(Math.round(note), 0, 127);
-          const mods = {}; for (const key of Object.keys(p)) if (p[key].v) mods[key === 'lowpass' ? 'cutoff' : key] = +p[key].v(onset).toFixed(3); if (p.echo) mods.echo = p.echo.times; if (p.duck) mods.duck = p.duck.depth;
+          const mods = {}; for (const key of Object.keys(p)) if (p[key].v) mods[key === 'lowpass' ? 'cutoff' : key] = +p[key].v(onset).toFixed(3); if (p.echo) mods.echo = p.echo.times; if (p.duck) mods.duck = p.duck.depth; if (p.set) for (const k of Object.keys(p.set)) mods[k] = +p.set[k].v(onset).toFixed(3); if (w.accent) mods.accent = 1; if (w.slide) mods.slide = 1;
           const drum = !!pl.drum;
           out.push({ id: `${root.id}:${C}:${hi}:${k}`, part: root.id, label: root.label ?? root.name, color: root.color, token: (w.take ?? voice.take) !== undefined ? `${inst}:${w.take ?? voice.take}` : w.token, inst, t: t + strum + behind, grid: t, secs, bar, dur, note: drum && w.kind === 'hit' ? (o.add || o.trans ? note_ : null) : note_, vel: clamp(force * (1 + jitter) * tensionForce(tension), 0.02, 1), chord: chordNow, drum, src, mods,
             midi: note_, p, off, slice: o.slice || null, whole: o.whole ? timeOf(bar + o.whole.value) - t : null, comp: notes.length > 1 ? notes.length ** -0.45 : 1, player: pl, root, take: w.take ?? voice.take ?? (drum ? (C * 2 + count) % 5 : (C + count) % 2), from: null,
-            gain: db(tensionGain(tension)), bright: arc.brightness(songBar), roll: knob('roll', 0), legato: drum ? 0 : knob('legato', 0), swell: knob('swell', 0), pedal: !drum && !!o.pedal, soft: 0 });
+            gain: db(tensionGain(tension)), bright: arc.brightness(songBar), roll: knob('roll', 0), legato: drum ? 0 : knob('legato', 0), swell: knob('swell', 0), pedal: !drum && !!o.pedal, soft: 0, accent: !!w.accent, slide: !drum && !!w.slide, slid: false });
           count++;
         });
       });
@@ -692,12 +813,38 @@ export function jam(options = {}, code) {
     }
     return end;
   }
+  function tie(root, C, head, out) { // the notes a sliding patch note runs into become steps of its own pitch
+    const steps = [{ at: 0, up: 0, amp: 1 }]; let cur = head, end = head.t + head.secs;
+    for (let n = C; n <= C + 8 && cur.slide && steps.length < 64; ) {
+      const next = writtenOf(root, n).find((x) => x.bar > cur.bar + 1e-9);
+      if (!next) { n++; continue; }
+      if (next.player !== head.player) break;
+      steps.push({ at: next.t - head.t, up: next.midi - head.midi, amp: next.vel / head.vel }); end = next.t + next.secs; cur = next;
+    }
+    if (steps.length > 1) { out.tie = steps; out.secs = end - head.t; }
+  }
   function eventsOf(root, C) {
     const had = root.events.get(C); if (had) return had;
     const written = writtenOf(root, C), out = written.map((e) => ({ ...e }));
     if (out.some((e) => e.p.glide)) { // slide from the note before, even one in the bar before
       let prev = null; for (let n = Math.max(0, C - 2); n < C; n++) prev = writtenOf(root, n).at(-1)?.midi ?? prev;
       for (const e of out) { if (e.p.glide) e.from = prev; prev = e.midi; }
+    }
+    const slides = (list) => list.some((e) => e.slide);
+    if (slides(written) || (C && slides(writtenOf(root, C - 1)))) { // a slide is tied into the next note, which starts from its pitch
+      let before = C ? writtenOf(root, C - 1).at(-1) : null;
+      out.forEach((e, i) => {
+        const tied = before?.slide && before.bar < e.bar - 1e-9;
+        if (tied && e.player.f.patch && before.player === e.player) e.tied = true; // a patch holds one voice through it
+        else if (tied) { e.from = before.midi; e.slid = true; e.soft = Math.min(0.012, e.secs / 2); }
+        if (e.slide && e.player.f.patch) { if (!e.tied) tie(root, C, written[i], e); }
+        else if (e.slide) { const next = written.find((x) => x.bar > e.bar + 1e-9) ?? writtenOf(root, C + 1)[0] ?? writtenOf(root, C + 2)[0]; if (next) e.secs = Math.max(e.secs, next.t - e.t + 0.03); }
+        before = e;
+      });
+    }
+    for (const e of out) if (e.player.f?.mono && !e.tie) { // one voice: a note stops when the next one starts
+      const next = written.find((x) => x.t > e.t + 0.005) ?? writtenOf(root, C + 1).find((x) => x.t > e.t + 0.005);
+      if (next) e.secs = Math.min(e.secs, Math.max(0.02, next.t - e.t));
     }
     for (const e of out) {
       if (e.legato) { // hold into the next note, and let that one speak softly
@@ -723,12 +870,54 @@ export function jam(options = {}, code) {
 
   // ---------- audio ----------
   const trim = db(level + 16 + 2);
+  // What a patch note needs to know about its place in the song, and the part of that which makes it a different sound.
+  function patchNote(e, secs) {
+    const f = e.player.f, spec = f.patch, bar = e.bar - e.off, barSecs = +(timeOf(e.bar + 1) - timeOf(e.bar)).toFixed(6), n = { bar, barSecs };
+    let key = '';
+    const synced = Object.entries(spec.lfo ?? {}).filter(([, l]) => l.sync);
+    if (synced.length) { // a wave tied to the bar: where in its turn the note starts
+      const steady = synced.every(([name, l]) => l.wave !== 'random' && l.wave !== 'smooth' && !e.p.set?.[`lfo.${name}.rate`] && !(spec.mod ?? []).some((m) => m.to === `lfo.${name}.rate`));
+      key += ` s${barSecs} ${steady ? synced.map(([, l]) => (((bar * (l.rate ?? 1)) % 1 + 1) % 1).toFixed(5)).join(' ') : bar.toFixed(6)}`;
+    }
+    if (e.slid || (e.from !== null && !e.p.glide)) { n.slide = e.midi - e.from; key += ` >${n.slide}`; }
+    const set = {}; for (const [k, v] of Object.entries(e.player.moving ?? {})) set[k] = v; for (const [k, v] of Object.entries(e.p.set ?? {})) if (f.knobs.includes(k)) set[k] = v.v;
+    if (!Object.keys(set).length && !e.tie) return { n, key };
+    const still = { n: { ...n }, key };
+    // the patch asks every 32 samples; work those out once, and name the note after what they say
+    const count = Math.ceil(((Math.min(secs, 120) + (spec.env?.amp?.[3] ?? 0.1) + 0.05) * SR) / 32) + 3, curves = new Map();
+    for (const [name, v] of Object.entries(set)) {
+      const y = new Float64Array(count);
+      for (let i = 0; i < count; i++) y[i] = v(barOf(e.t + (i * 32) / SR) - e.off);
+      curves.set(name, y);
+    }
+    if (e.tie) {
+      const glide = e.p.glide ? e.p.glide.v(bar) : f.glide || 0.06, tune = new Float64Array(count), amp = new Float64Array(count), base = curves.get('tune'), level = curves.get('amp');
+      for (let i = 0, k = 0; i < count; i++) {
+        const t = (i * 32) / SR; while (k + 1 < e.tie.length && e.tie[k + 1].at <= t) k++;
+        const now = e.tie[k], was = e.tie[Math.max(0, k - 1)], u = glide > 0 ? clamp((t - now.at) / glide, 0, 1) : 1, w = u * u * (3 - 2 * u);
+        tune[i] = was.up + (now.up - was.up) * w + (base ? base[i] : 0);
+        amp[i] = (was.amp + (now.amp - was.amp) * Math.min(1, (t - now.at) / 0.01 + (k ? 0 : 1))) * (level ? level[i] : 1);
+      }
+      curves.set('tune', tune); if (level || e.tie.some((x) => x.amp !== 1)) curves.set('amp', amp);
+    }
+    for (const [name, y] of curves) {
+      let a = 0x811c9dc5, b = 0x01000193, same = true;
+      const bits = new Uint32Array(y.buffer);
+      for (let i = 0; i < bits.length; i++) { a = Math.imul(a ^ bits[i], 16777619); b = Math.imul(b ^ bits[i], 2246822519) ^ (b >>> 13); }
+      for (let i = 1; i < y.length && same; i++) same = y[i] === y[0];
+      key += same ? ` ${name}=${y[0]}` : ` ${name}~${a >>> 0}.${b >>> 0}.${y.length}`;
+    }
+    n.knob = (name, t) => { const y = curves.get(name); return y && y[Math.min(y.length - 1, Math.round((t * SR) / 32))]; };
+    return { n, key, moving: true, still };
+  }
   function place(bus, e) {
+    if (e.tied) return;
     const pl = e.player, i0 = Math.round(e.t * SR), release = e.p.release ? e.p.release.v(e.bar - e.off) : 0;
     const length = (e.slice ? e.whole : e.secs) + (pl.f.long ? 0 : release);
-    const raw = voiceOf(e.inst, pl, e.midi, e.vel, length, e.take);
+    const more = pl.f.patch ? patchNote(e, length) : undefined;
+    const raw = voiceOf(e.inst, pl, e.midi, e.vel, length, e.take, more);
     const when = (i) => barOf((i0 + i) / SR) - e.off;
-    let y = shape(raw, e, when);
+    let y = shape(raw, more?.n.slide ? { ...e, native: true } : e, when);
     if (!e.slice && e.p.length && pl.drum) { const n = Math.min(y.L.length, Math.ceil(e.secs * SR) + 240); y = { L: y.L.slice(0, n), R: y.R.slice(0, n) }; fadeEnds(y); }
     const echo = e.p.echo, gainAt = e.p.gain?.v, panAt = e.p.pan?.v, roomAt = e.p.room?.v;
     const space = e.root.space ?? hall, lush = !space.old && pl.sustained && options.room === undefined ? 2.2 : 1, seam = e.root.seam;
@@ -782,6 +971,186 @@ export function jam(options = {}, code) {
     for (const [y, x] of [[out.L, l], [out.R, r]]) for (let i = 0; i < x.length; i++) y[i] -= x[i];
     return out;
   }
+  // ---------- routing: chains on parts, buses, and the whole mix ----------
+  // A linear chain (delay, reverb, eq) can be run on one window's notes and the windows still add up. Anything else
+  // (compressor, distortion) has to hear the whole signal, so it is run once from the start and windows are cut out of it.
+  const sampleOf = (bar) => Math.round(timeOf(bar) * SR);
+  const addInto = (grow, sig) => { // add a signal into a growing stereo buffer
+    const n = sig.L.length; if (!n) return;
+    const L = grow.L.room(n), R = grow.R.room(n);
+    for (let i = 0; i < n; i++) { L[i] += sig.L[i]; R[i] += sig.R[i]; }
+  };
+  const stereo = () => { const g = { L: new Grow(1024), R: new Grow(1024) }; g.done = () => ({ L: g.L.out(g.L.used), R: g.R.out(g.R.used) }); return g; };
+  const mixed = (list) => { const g = stereo(); for (const x of list) addInto(g, x); return g.done(); };
+  const times = (sig, gainAt, origin) => { // gainAt(sample) is asked every 64 samples of the song
+    const n = sig.L.length, L = new Float32Array(n), R = new Float32Array(n);
+    for (let i = 0, j; i < n; i = j) {
+      const block = Math.floor((origin + i) / 64) * 64, g = gainAt(block); j = Math.min(n, block + 64 - origin);
+      for (let x = i; x < j; x++) { L[x] = sig.L[x] * g; R[x] = sig.R[x] * g; }
+    }
+    return { L, R };
+  };
+  const partBar = (root, x) => { // the bar as the part's own signals count it
+    const sec = root.section; if (!sec) return x;
+    const at = x - sec.from; return wraps ? at - Math.floor(Math.max(0, at) / total) * total : at;
+  };
+  function runChain(chain, sig, origin, name, scope, barFor = (x) => x) {
+    if (!chain.length) return sig;
+    if (!sig.L.length && linear(chain)) return sig;
+    const want = Math.max(sig.L.length, scope.least) + Math.ceil(tailOf(chain, slowestBar()) * SR);
+    let y = { L: new Float32Array(want), R: new Float32Array(want) }; y.L.set(sig.L); y.R.set(sig.R);
+    const ctx = {
+      SR, seed: hash(`${seedNo} ${name}`), t0: origin / SR, barOf, timeOf,
+      at: (v, secs) => { const bar = barFor(barOf(Math.max(0, secs))); return v instanceof Signal ? v.at(bar, ctx.seed, time.of) : typeof v === 'function' ? v(bar) : v; },
+      key: (who) => scope.key(who),
+    };
+    for (const fx of chain) y = fx.process(y, ctx);
+    let n = y.L.length; while (n > scope.least && Math.abs(y.L[n - 1]) < 1e-5 && Math.abs(y.R[n - 1]) < 1e-5) n--;
+    return n === y.L.length ? y : { L: y.L.slice(0, n), R: y.R.slice(0, n) };
+  }
+  // One stretch of audio starting at sample `origin`: the notes of one window, or (whole) everything from bar 0 to `bars`.
+  function scopeOf({ origin, notes, parts, whole, bars, cut, sliced, once }) {
+    const memo = new Map(), keep = (key, make) => { let v = memo.get(key); if (v === undefined) memo.set(key, (v = make())); return v; };
+    const scope = { origin, least: whole ? sampleOf(bars) : 0, busy: new Set() };
+    const fromWhole = (chain) => !whole && (!linear(chain) || (sliced && chain.length > 0));
+    const placed = (root) => keep(`placed ${root.index}`, () => {
+      const bus = { root, origin, L: new Grow(1024), R: new Grow(1024), SL: new Grow(1024), SR: new Grow(1024) };
+      for (const e of notes(root)) place(bus, e);
+      return bus;
+    });
+    const ducks = () => keep('ducks', () => new Map());
+    const ducked = (root, sig) => { // duck curves are a function of absolute time, made to the length needed
+      if (!roots.some((r) => r.ducks && r.targets.size) || !sig.L.length) return sig;
+      let had = ducks().get(root);
+      if (!had || had.n < sig.L.length) ducks().set(root, (had = { n: sig.L.length, y: ducking(whole ? 0 : scope.from, whole ? bars : scope.to, origin, sig.L.length).get(root) }));
+      if (!had.y) return sig;
+      const L = sig.L.slice(), R = sig.R.slice();
+      for (let i = 0; i < L.length; i++) { L[i] *= had.y[i]; R[i] *= had.y[i]; }
+      return { L, R };
+    };
+    // the signal of a part after its effects and ducking
+    scope.part = (root) => keep(`part ${root.index}`, () => {
+      if (fromWhole(root.chain)) return cut((w) => w.part(root));
+      const bus = placed(root);
+      return ducked(root, runChain(root.chain, { L: bus.L.out(bus.L.used), R: bus.R.out(bus.R.used) }, origin, `part ${root.index}`, scope, (x) => partBar(root, x)));
+    });
+    // what a part sends to its room
+    scope.air = (root) => keep(`air ${root.index}`, () => {
+      if (!root.chain.length) { const bus = placed(root); return ducked(root, { L: bus.SL.out(bus.SL.used), R: bus.SR.out(bus.SR.used) }); }
+      const y = scope.part(root), end = barOf((origin + y.L.length) / SR), steps = [];
+      for (let C = Math.max(0, Math.floor(barOf(origin / SR)) - 16); C <= end + 1; C++) for (const e of eventsOf(root, C)) { // a bar further: its first note may come in early
+        const space = root.space ?? hall, lush = !space.old && e.player.sustained && options.room === undefined ? 2.2 : 1;
+        steps.push({ at: e.t * SR, v: e.p.room?.v, fixed: room * e.player.send * lush, off: e.off });
+      }
+      steps.sort((a, b) => a.at - b.at);
+      let k = 0;
+      return times(y, (i) => {
+        while (k + 1 < steps.length && steps[k + 1].at <= i + 64) k++;
+        const at = steps[k]; return at ? (at.v ? at.v(barOf(i / SR) - at.off) : at.fixed) / 0.15 : 0;
+      }, origin);
+    });
+    const sentTo = (root, name) => keep(`sent ${root.index} ${name}`, () => { const amount = root.sends.get(name); return times(scope.part(root), (i) => amount(partBar(root, barOf(Math.max(0, i) / SR))), origin); });
+    const members = (name) => parts.filter((r) => r.dest === name), senders = (name) => parts.filter((r) => r.sends.has(name));
+    const guard = (what, make) => {
+      if (scope.busy.has(what)) throw new Error(`The effects key off each other in a circle, at ${what}. A compressor cannot be keyed by something that passes through it`);
+      scope.busy.add(what); try { return make(); } finally { scope.busy.delete(what); }
+    };
+    const poured = new Map(); // once: what has already been added up for a bus
+    scope.busIn = (name) => poured.has(name) ? poured.get(name) : mixed([...members(name).map((r) => scope.part(r)), ...senders(name).map((r) => sentTo(r, name))]);
+    scope.bus = (name) => keep(`bus ${name}`, () => (fromWhole(buses.get(name)) ? cut((w) => w.bus(name)) : guard(`bus "${name}"`, () => runChain(buses.get(name), scope.busIn(name), origin, `bus ${name}`, scope))));
+    scope.wet = (list) => { // one reverb for each space in use
+      const spaces = new Map(); for (const r of list) { const k = (r.space ?? hall).key; (spaces.get(k) || spaces.set(k, []).get(k)).push(r); }
+      return [...spaces.values()].map((group) => { const air = mixed(group.map((r) => scope.air(r))); return wetOf(air.L, air.R, group[0].space ?? hall); }).filter(Boolean);
+    };
+    // A full render needs every part only once: add each to where it goes, then let it go, or a long song fills the memory.
+    const pour = () => {
+      const keyed = new Set([...mainChain, ...roots.flatMap((r) => r.chain), ...[...buses.values()].flat()].map((x) => x.key).filter((k) => typeof k === 'string'));
+      const main = stereo(), ins = new Map(busNames.map((n) => [n, stereo()])), airs = new Map();
+      for (const r of parts) {
+        addInto(r.dest === null ? main : ins.get(r.dest), scope.part(r));
+        for (const name of r.sends.keys()) addInto(ins.get(name), sentTo(r, name));
+        const space = r.space ?? hall;
+        if (!airs.has(space.key)) airs.set(space.key, { space, sum: stereo() });
+        addInto(airs.get(space.key).sum, scope.air(r));
+        if ([r.id, r.name, r.inst].some((k) => keyed.has(k))) continue;
+        for (const k of [`placed ${r.index}`, `part ${r.index}`, `air ${r.index}`, ...[...r.sends.keys()].map((name) => `sent ${r.index} ${name}`)]) memo.delete(k);
+        ducks().delete(r);
+      }
+      for (const [name, sum] of ins) { poured.set(name, sum.done()); ins.delete(name); }
+      for (const name of busNames) { addInto(main, scope.bus(name)); if (!keyed.has(name)) { memo.delete(`bus ${name}`); poured.delete(name); } }
+      for (const [key, { space, sum }] of airs) { airs.delete(key); const y = sum.done(), wet = wetOf(y.L, y.R, space); if (wet) addInto(main, wet); }
+      return main.done();
+    };
+    scope.premix = () => keep('premix', () => once ? pour() : mixed([...parts.filter((r) => r.dest === null).map((r) => scope.part(r)), ...busNames.map((n) => scope.bus(n)), ...scope.wet(parts)]));
+    scope.main = () => keep('main', () => (fromWhole(mainChain) ? cut((w) => w.main()) : runChain(mainChain, scope.premix(), origin, 'main', scope)));
+    scope.stems = () => { // the mix before mainfx, shared out: they add up to it
+      const out = parts.map((root) => {
+        const list = [];
+        if (root.dest === null) list.push(scope.part(root));
+        else if (linear(buses.get(root.dest))) list.push(runChain(buses.get(root.dest), scope.part(root), origin, `bus ${root.dest}`, scope));
+        else list.push(scope.part(root));
+        for (const name of root.sends.keys()) if (linear(buses.get(name))) list.push(runChain(buses.get(name), sentTo(root, name), origin, `bus ${name}`, scope));
+        return { id: root.id, make: () => mixed([...list, ...scope.wet([root])]) };
+      });
+      // a compressor or a distortion on a bus cannot be shared out: what the bus did is a stem of its own
+      for (const name of busNames) if (!linear(buses.get(name))) out.push({ id: `bus:${name}`, make: () => {
+        const routedIn = mixed(members(name).map((r) => scope.part(r)));
+        return mixed([scope.bus(name), times(routedIn, () => -1, origin)]);
+      } });
+      return out;
+    };
+    // the sidechain of a compressor: a part or a bus by name, lined up with this stretch
+    scope.key = (who) => (buses.has(who) ? scope.bus(who) : mixed(audible().filter((r) => [r.id, r.name, r.inst].includes(who)).map((r) => guard(`part "${who}"`, () => scope.part(r)))));
+    return scope;
+  }
+  let wholes = new Map();
+  function wholeOf(bars, only) { // everything from the start, kept for as long as this song is
+    const key = `${bars} ${audible().map((r) => r.index)} ${only ?? ''}`;
+    let w = wholes.get(key);
+    if (!w) {
+      const list = audible(), kept = new Map();
+      w = scopeOf({ origin: 0, whole: true, bars, parts: only ? list.filter((r) => only.includes(r.id)) : list, notes: (root) => { let n = kept.get(root); if (!n) kept.set(root, (n = sounding(root, 0, bars))); return n; } });
+      w.from = 0; w.to = bars;
+      if (wholes.size > 3) wholes.delete(wholes.keys().next().value);
+      wholes.set(key, w);
+    }
+    return w;
+  }
+  function wholeOnce() { // the whole song from start to end, keeping nothing
+    const w = scopeOf({ origin: 0, whole: true, once: true, bars: total, parts: audible(), notes: (root) => sounding(root, 0, total) });
+    w.from = 0; w.to = total;
+    return w.main();
+  }
+  function routedAudio(list, from, to, origin, notes, { nominal, only }) {
+    const tail = !nominal && (to === total || (!loop && to > total)); // the last window of the song carries what rings on
+    // a loop goes on for ever: the second time round is made, and stands for every time after it
+    const bars = loop ? (to <= total ? total : 2 * total) : Math.max(total, Math.ceil(to));
+    const parts = only ? list.filter((r) => only.includes(r.id)) : list;
+    const cut = (pick) => {
+      const whole = wholeOf(bars, only), y = pick(whole), L = new Grow(1024), R = new Grow(1024);
+      const put = (a, b, at) => { b = Math.min(b, y.L.length); if (b <= a || at < 0) return; L.room(at + b - a).set(y.L.subarray(a, b), at); R.room(at + b - a).set(y.R.subarray(a, b), at); };
+      for (let a = from; a < to - 1e-9; ) {
+        const round = loop && a >= bars - 1e-9 ? Math.floor(a / total + 1e-9) - 1 : 0, shift = round * total, b = Math.min(to, loop && round ? (round + 2) * total : loop ? bars : to);
+        const begin = sampleOf(a - shift), length = sampleOf(b) - sampleOf(a), at = sampleOf(a) - origin; // a sample more or less than that time round, never a hole
+        put(begin, begin + length, at);
+        if (b >= to - 1e-9) { L.room(sampleOf(to) - origin); R.room(sampleOf(to) - origin); if (tail) put(begin + length, y.L.length, at + length); }
+        a = b;
+      }
+      return { L: L.out(L.used), R: R.out(R.used) };
+    };
+    // Long tails make a window slow to work out (a delay rings for a minute), so live playback then cuts those out of the whole too.
+    const sliced = nominal && [mainChain, ...list.map((r) => r.chain), ...buses.values()].reduce((s, chain) => s + tailOf(chain, slowestBar()), 0) > 40;
+    const scope = scopeOf({ origin, whole: false, parts, notes: (root) => notes[list.indexOf(root)], cut, sliced });
+    scope.from = from; scope.to = to;
+    const out = scope.main(), stems = mainChain.length ? scope.premix() : null;
+    const length = Math.max(out.L.length, stems?.L.length ?? 0, sampleOf(to) - origin);
+    const pad = (y) => { const L = new Float32Array(length), R = new Float32Array(length); L.set(y.L.subarray(0, length)); R.set(y.R.subarray(0, length)); return { L, R }; };
+    let shares;
+    const share = () => (shares ??= scope.stems());
+    const ids = [...parts.map((r) => r.id), ...busNames.filter((n) => !linear(buses.get(n))).map((n) => `bus:${n}`)];
+    const stemList = ids.map((id, i) => { let made; const make = () => (made ??= pad(share()[i].make())); return { id, get L() { return make().L; }, get R() { return make().R; } }; });
+    return { from, ...(nominal && { fromSeconds: origin / SR }), seconds: length / SR, parts: stemList, master: pad(out) };
+  }
   let recent;
   // Keep the most recent small window for repeated playback. Returned buffers belong to the caller.
   const copyWindow = ({ from, fromSeconds, seconds, master, parts }) => ({
@@ -796,11 +1165,11 @@ export function jam(options = {}, code) {
   // pickup clamps early attacks at entry. nominal groups notes by score bar so
   // Studio can cancel the entire next bar, including its pre-roll, on edits.
   function renderBars(from = 0, to = total, options = {}) {
-    checkOptions('renderBars', options, ['pickup', 'nominal']);
-    const { pickup = false, nominal = false } = options;
+    checkOptions('renderBars', options, ['pickup', 'nominal', 'only']);
+    const { pickup = false, nominal = false, only } = options; // only: the ids of the parts to hear, for mute and solo
     span(from, to);
-    const list = audible();
-    if (recent?.from === from && recent.pickup === pickup && recent.nominal === nominal && recent.to === to && list.length === recent.list.length &&
+    const list = audible(), chosen = only ? String(only) : '';
+    if (recent?.from === from && recent.pickup === pickup && recent.nominal === nominal && recent.chosen === chosen && recent.to === to && list.length === recent.list.length &&
         list.every((root, i) => root === recent.list[i])) return copyWindow(recent.audio);
     recent = undefined;
     const start = timeOf(from);
@@ -814,44 +1183,51 @@ export function jam(options = {}, code) {
       return events;
     });
     if (nominal && !pickup) for (const events of notes) for (const e of events) origin = Math.min(origin, Math.round(e.t * SR));
+    const keep = (audio, length) => {
+      if (to - from <= 1 && length * (list.length + 1) <= 6_000_000) { recent = { from, to, pickup, nominal, chosen, list, audio }; return copyWindow(audio); }
+      return audio;
+    };
+    if (routed) {
+      if (pickup) for (const events of notes) events.forEach((e, i) => { if (e.t < start) events[i] = { ...e, t: start }; });
+      const audio = routedAudio(list, from, to, origin, notes, { nominal, only });
+      return keep(audio, audio.master.L.length);
+    }
     const guess = Math.round(timeOf(to) * SR) - origin;
-    const buses = list.map((root, i) => {
+    let lanes = list.map((root, i) => {
       const bus = { root, origin, L: new Grow(guess), R: new Grow(guess), SL: new Grow(guess), SR: new Grow(guess) };
       for (const e of notes[i]) place(bus, pickup && e.t < start ? { ...e, t: start } : e);
       return bus;
     });
-    const dry = Math.max(Math.round(timeOf(to) * SR) - origin, ...buses.map((b) => b.L.used)), curves = ducking(from, to, origin, dry);
-    for (const b of buses) { const y = curves.get(b.root); if (y) for (const g of [b.L, b.R, b.SL, b.SR]) for (let i = 0; i < Math.min(g.used, y.length); i++) g.y[i] *= y[i]; }
+    if (only) lanes = lanes.filter((b) => only.includes(b.root.id));
+    const dry = Math.max(Math.round(timeOf(to) * SR) - origin, ...lanes.map((b) => b.L.used)), curves = ducking(from, to, origin, dry);
+    for (const b of lanes) { const y = curves.get(b.root); if (y) for (const g of [b.L, b.R, b.SL, b.SR]) for (let i = 0; i < Math.min(g.used, y.length); i++) g.y[i] *= y[i]; }
     const sum = (list, key) => { const out = new Float32Array(dry); for (const b of list) { const y = b[key].y; for (let i = 0; i < b[key].used; i++) out[i] += y[i]; } return out; };
-    const spaces = new Map(); for (const b of buses) { const k = (b.root.space ?? hall).key; (spaces.get(k) || spaces.set(k, []).get(k)).push(b); } // one send bus for each space in use
+    const spaces = new Map(); for (const b of lanes) { const k = (b.root.space ?? hall).key; (spaces.get(k) || spaces.set(k, []).get(k)).push(b); } // one send bus for each space in use
     const wets = [...spaces.values()].map((list) => wetOf(sum(list, 'SL'), sum(list, 'SR'), list[0].root.space ?? hall)).filter(Boolean);
     const length = Math.max(dry, ...wets.map((w) => w.L.length));
     const master = { L: new Float32Array(length), R: new Float32Array(length) };
-    for (const c of ['L', 'R']) { master[c].set(sum(buses, c)); for (const wet of wets) for (let i = 0; i < wet[c].length; i++) master[c][i] += wet[c][i]; }
-    const parts = buses.map((b) => { // each part with its own share of the room, made only if somebody asks
+    for (const c of ['L', 'R']) { master[c].set(sum(lanes, c)); for (const wet of wets) for (let i = 0; i < wet[c].length; i++) master[c][i] += wet[c][i]; }
+    const parts = lanes.map((b) => { // each part with its own share of the room, made only if somebody asks
       let made;
       const make = () => { if (!made) { const w = wetOf(b.SL.out(dry), b.SR.out(dry), b.root.space ?? hall); made = { L: b.L.out(length), R: b.R.out(length) }; if (w) for (const c of ['L', 'R']) for (let i = 0; i < Math.min(length, w[c].length); i++) made[c][i] += w[c][i]; } return made; };
       return { id: b.root.id, get L() { return make().L; }, get R() { return make().R; } };
     });
     const audio = { from, ...(nominal && { fromSeconds: origin / SR }), seconds: length / SR, parts, master };
-    if (to - from <= 1 && length * (list.length + 1) <= 6_000_000) {
-      recent = { from, to, pickup, nominal, list, audio };
-      return copyWindow(audio);
-    }
-    return audio;
+    return keep(audio, length);
   }
 
   // ---------- the clip ----------
   let done = null, listed = null;
   const full = () => {
     if (done) return done;
-    let { L, R } = renderBars(0, total).master;
+    let { L, R } = routed ? wholeOnce() : renderBars(0, total).master;
     if (loop) { const body = Math.round(timeOf(total) * SR), l = new Float32Array(body), r = new Float32Array(body); for (let i = 0; i < L.length; i++) { l[i % body] += L[i]; r[i % body] += R[i]; } L = l; R = r; }
     return (done = finish(name, { L, R }, { level, meter: 'whole', loop, trim: !loop, master: mastering }));
   };
   const clip = {
     kind: 'music', master: mastering, name, bpm, swing, bars: total, beat: 60 / bpm, loop, key: keys[0].key.name, meter, options,
     get parts() { return roots.map((r) => ({ id: r.id, name: r.name, label: r.label ?? r.name, viz: r.viz, inst: r.inst, color: r.color, drum: r.drum, mute: r.mute, solo: r.solo })); },
+    routed, buses: busNames,
     get visuals() { return roots.filter((r) => r.viz).map((r) => ({ part: r.id, label: r.label ?? r.name, color: r.color, ...r.viz })); },
     query, renderBars, timeOf, barOf,
     with: (more) => jam({ ...options, ...more }, code),

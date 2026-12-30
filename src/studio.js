@@ -22,6 +22,7 @@ import { fileURLToPath } from 'node:url';
 import { spawn } from 'node:child_process';
 import { NAME } from './dsp.js';
 import { findImports } from './edit.js';
+import { FX } from './fx.js';
 
 const ENGINE = realpathSync(dirname(fileURLToPath(import.meta.url)));
 const ROOT = dirname(ENGINE);
@@ -246,8 +247,11 @@ function liveInput(ctx, output, { low, air, glue }) {
   return graphs.get(key);
 }
 
-const songNames = ['space', 'master', 'human', 'drift', 'rubato', 'ritard', 'arc', 'fade'];
-const partNames = ['space', 'behind', 'roll', 'pedal', 'legato', 'swell'];
+// Song words and part methods the editors complete and colour. Effects come from fx.js, so a new one is known at once.
+const songNames = ['space', 'master', 'human', 'drift', 'rubato', 'ritard', 'arc', 'fade', 'patch', 'define', 'bus', 'mainfx', 'points', 'lfo', 'signal', ...Object.keys(FX)];
+const partNames = ['space', 'behind', 'roll', 'pedal', 'legato', 'swell', 'set', 'use', 'fx', 'send', 'to', 'quantize', 'smooth'];
+// Calls whose text is a name, not a pattern.
+const nameCalls = ['patch', 'define', 'bus', 'send', 'to', 'set', 'use'];
 
 function completeName(editor, songs, methods) {
   const end = editor.selectionStart;
@@ -269,7 +273,11 @@ const template = () => readFileSync(join(ENGINE, 'studio.html'), 'utf8')
   .replace('const DSL_KEYWORDS = new Set([', () => `${liveInput}
     ${completeName}
     const DSL_KEYWORDS = new Set([...${JSON.stringify([...songNames, ...partNames])},`)
-  .replace('const NON_PATTERN_CALLS = new Set([', "const NON_PATTERN_CALLS = new Set(['space', 'master',")
+  .replace('const NON_PATTERN_CALLS = new Set([', `const NON_PATTERN_CALLS = new Set([...${JSON.stringify(['space', 'master', ...nameCalls])},`)
+  // A1^ accents and A1_ slides are still notes; a patch is a synth.
+  .replace('/^[A-Ga-g][#b]?-?\\d$/.test(word)', () => '/^[A-Ga-g][#b]?-?\\d[\\^_]*$/.test(word)')
+  .replace('/^[#b]?[1-9][#b]?$/.test(word)', () => '/^[#b]?[1-9][#b]?[\\^_]*$/.test(word)')
+  .replace("p.from === 'synth' ? 'SYN'", "p.from === 'synth' ? 'SYN' : p.from === 'patch' ? 'PAT'")
   .replace("if (e.key === 'Tab') {", `if (e.key === 'Tab') {
       if (completeName(elEditor, ${JSON.stringify(songNames)}, ${JSON.stringify(partNames)})) {
         e.preventDefault();
@@ -1793,10 +1801,12 @@ mark.tok-c15 { background: var(--pc-d15, var(--pc5)); box-shadow: 0 0 10px var(-
     'wave', 'synth', 'stack', 'track', 'section', 'all', 'master', 'rev',
     'fast', 'slow', 'curve', 'sine', 'cosine', 'saw', 'ramp', 'triangle',
     'tri', 'square', 'perlin', 'random', 'rand', 'jam',
+    ...${JSON.stringify([...songNames, ...partNames])},
   ]);
   const VIZ_METHODS = new Set(['show', 'color', 'hide', 'label', 'split', 'chunk']);
   const NON_PATTERN_CALLS = new Set([
     'space', 'master', 'voice', 'sound', 'key', 'color', 'show', 'label', 'anchor', 'name', 'from', 'samples',
+    ...${JSON.stringify(nameCalls)},
   ]);
   const DIRECT_PATTERN_CALLS = new Set([
     'note', 'n', 'harmony', 'chord', 's', 'hits', 'rhythm', 'mask', 'struct',
@@ -1877,11 +1887,11 @@ mark.tok-c15 { background: var(--pc-d15, var(--pc5)); box-shadow: 0 0 10px var(-
         out.push({ s: k + ci + 1, e: m, cls: 'mn-num' });
       } else if (/^[xoXO]$/.test(word)) {
         out.push({ s: k, e: m, cls: 'mn-hit' });
-      } else if (/^[A-Ga-g][#b]?-?\\d$/.test(word)) {
+      } else if (/^[A-Ga-g][#b]?-?\\d[\\^_]*$/.test(word)) {
         out.push({ s: k, e: m, cls: 'mn-note' });
       } else if (/^[A-G][#b]?(?:maj|min|m|dim|aug|sus|add|M)?\\d*(?:[#b]\\d+)*(?:\\/[A-G][#b]?)?$/.test(word)) {
         out.push({ s: k, e: m, cls: 'mn-chord' });
-      } else if (/^[#b]?[1-9][#b]?$/.test(word)) {
+      } else if (/^[#b]?[1-9][#b]?[\\^_]*$/.test(word)) {
         out.push({ s: k, e: m, cls: 'mn-deg' });
       } else {
         out.push({ s: k, e: m, cls: 'mn-smp' });

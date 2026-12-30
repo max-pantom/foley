@@ -1,0 +1,5 @@
+tempo(125)
+bars(2)
+room(0)
+pad: synth({ wave: 'saw', cutoff: 6000 }, 'F3,A3,C4,E4').slow(2).length(1)
+pulse: beat('boomKick', 'x*4').duck(['pad'], 1, { release: 0.4 }).gain(-6)

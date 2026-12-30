@@ -72,7 +72,7 @@ export function driftAt(seed, partSeed, bar, amount, drum = false) {
 // ---------- arc: tension, density and brightness across the whole song ----------
 export const ARC = ['tension', 'density', 'brightness'];
 /** Checks arc({ ... }) and returns { tension, density, brightness }, each x => 0..1 of the song bar. 0.5 is neutral. */
-export function readArc(arc = {}, total, seed) {
+export function readArc(arc = {}, total, seed, clock) {
   checkOptions('arc()', arc, ARC);
   const out = {};
   for (const name of ARC) {
@@ -83,9 +83,9 @@ export function readArc(arc = {}, total, seed) {
       if (v.length !== 2) throw new Error(`${where} is a number, curve(from, to, bars) or [from, to], got [${v}]`);
       const [a, b] = v.map((x) => range(where, x, 0, 1)); out[name] = (bar) => a + (b - a) * clamp(bar / total, 0, 1);
     } else if (v instanceof Signal) {
-      if (v.ranged) { range(where, v.o.lo, 0, 1); range(where, v.o.hi, 0, 1); }
-      out[name] = (bar) => clamp(v.at(bar, seed), 0, 1);
-    } else throw new Error(`${where} is a number from 0 to 1, curve(from, to, bars) or [from, to], got ${JSON.stringify(v)}`);
+      if (v.real && v.bounds) v.bounds.forEach((x) => range(where, Math.round(x * 1e9) / 1e9, 0, 1));
+      out[name] = (bar) => clamp(v.at(bar, seed, clock), 0, 1);
+    } else throw new Error(`${where} is a number from 0 to 1, points(...), curve(from, to, bars) or [from, to], got ${JSON.stringify(v)}`);
   }
   return out;
 }
