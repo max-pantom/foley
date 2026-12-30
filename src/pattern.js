@@ -1,6 +1,6 @@
 // The pattern language: one cycle is one bar. Text becomes a tree; asking the tree for a cycle gives the steps that START in
 // that cycle, with exact fractions for times. Signals (slow curves for modulation) live here too. Pure maths, browser safe.
-import { rng, hash } from './dsp.js';
+import { rng, hash, checkOptions, pick } from './dsp.js';
 
 // ---------- exact fractions ----------
 const gcd = (a, b) => { while (b) [a, b] = [b, a % b]; return a || 1; };
@@ -216,20 +216,52 @@ export function held(get) {
 
 // ---------- signals: slow curves that can steer any number ----------
 // at(t, seed) gives the value at t cycles (bars). A wave runs from 0 to 1, once per bar, until range, slow or fast say otherwise.
+// `bounds` is the lowest and highest value it can give (null: nobody knows). `real` means the numbers are meant as they are;
+// a bare wave is not real, so a knob may stretch it over its own range (pan sweeps -1 to 1).
 export class Signal {
-  constructor(wave, { lo = null, hi = null, speed = 1, steps = 0 } = {}) { this.wave = wave; this.o = { lo, hi, speed, steps }; }
-  with(more) { return new Signal(this.wave, { ...this.o, ...more }); }
-  range(lo, hi) { if (!Number.isFinite(lo) || !Number.isFinite(hi)) throw new Error(`signal.range(low, high) needs two numbers, got ${lo}, ${hi}`); return this.with({ lo, hi }); }
+  constructor(wave, { lo = null, hi = null, speed = 1, steps = 0 } = {}, { bounds = [0, 1], real = false } = {}) { this.wave = wave; this.o = { lo, hi, speed, steps }; this.meta = { bounds, real }; }
+  with(more) { return new Signal(this.wave, { ...this.o, ...more }, this.meta); }
+  range(lo, hi) {
+    if (!Number.isFinite(lo) || !Number.isFinite(hi)) throw new Error(`signal.range(low, high) needs two numbers, got ${lo}, ${hi}`);
+    return this.meta.real && this.o.lo === null ? new Signal((x, seed, clock) => this.at(x, seed, clock), { lo, hi }) : this.with({ lo, hi }); // made signals are stretched from 0..1
+  }
   slow(n) { if (!(n > 0)) throw new Error(`signal.slow(bars) needs a number above 0, got ${n}`); return this.with({ speed: this.o.speed / n }); }
   fast(n) { if (!(n > 0)) throw new Error(`signal.fast(times) needs a number above 0, got ${n}`); return this.with({ speed: this.o.speed * n }); }
   /** Holds still n times per turn of the wave instead of gliding. */
   steps(n) { if (!(Number.isInteger(n) && n > 0)) throw new Error(`signal.steps(n) needs a whole number above 0, got ${n}`); return this.with({ steps: n }); }
   get ranged() { return this.o.lo !== null; }
-  at(t, seed = 0) {
+  get real() { return this.ranged || this.meta.real; }
+  get bounds() { return this.ranged ? [Math.min(this.o.lo, this.o.hi), Math.max(this.o.lo, this.o.hi)] : this.meta.bounds; }
+  /** The value at t bars. clock(t) gives the seconds at bar t, for signals that run in Hz. */
+  at(t, seed = 0, clock) {
     const { lo, hi, speed, steps } = this.o;
     let x = t * speed; if (steps) x = Math.floor(x * steps + 1e-9) / steps;
-    const v = this.wave(x, seed);
+    const v = this.wave(x, seed, clock);
     return lo === null ? v : lo + (hi - lo) * v;
+  }
+  // ----- arithmetic: with a number or another signal -----
+  _with(where, other, op, bound) {
+    const b = other instanceof Signal ? other : null;
+    if (!b && !Number.isFinite(other)) throw new Error(`signal.${where}() takes a number or a signal, got ${typeof other === 'string' ? `"${other}"` : other}`);
+    const x = this.bounds, y = b ? b.bounds : [other, other], both = x && y ? bound(x, y) : null;
+    const bounds = both && both.every(Number.isFinite) ? both : null;
+    return new Signal(b ? (t, seed, clock) => op(this.at(t, seed, clock), b.at(t, seed, clock)) : (t, seed, clock) => op(this.at(t, seed, clock), other), {}, { bounds, real: true });
+  }
+  add(v) { return this._with('add', v, (a, b) => a + b, (x, y) => [x[0] + y[0], x[1] + y[1]]); }
+  mul(v) { return this._with('mul', v, (a, b) => a * b, (x, y) => { const all = [x[0] * y[0], x[0] * y[1], x[1] * y[0], x[1] * y[1]]; return [Math.min(...all), Math.max(...all)]; }); }
+  min(v) { return this._with('min', v, Math.min, (x, y) => [Math.min(x[0], y[0]), Math.min(x[1], y[1])]); }
+  max(v) { return this._with('max', v, Math.max, (x, y) => [Math.max(x[0], y[0]), Math.max(x[1], y[1])]); }
+  pow(v) { return this._with('pow', v, (a, b) => Math.max(0, a) ** b, (x, y) => (x[0] >= 0 && y[0] === y[1] && y[0] >= 0 ? [x[0] ** y[0], x[1] ** y[0]] : null)); }
+  /** The average of the last `bars` bars, which rounds off jumps. */
+  smooth(bars = 1 / 16) {
+    if (!(bars > 0 && bars <= 64)) throw new Error(`signal.smooth(bars) needs a length above 0, up to 64, got ${bars}`);
+    return new Signal((t, seed, clock) => { let sum = 0; for (let i = 0; i < 24; i++) sum += this.at(t - (bars * i) / 24, seed, clock); return sum / 24; }, {}, { bounds: this.bounds, real: this.real });
+  }
+  /** Rounds to the nearest multiple of `step`. */
+  quantize(step) {
+    if (!(step > 0 && Number.isFinite(step))) throw new Error(`signal.quantize(step) needs a number above 0, got ${step}`);
+    const round = (v) => Math.round(v / step) * step, b = this.bounds;
+    return new Signal((t, seed, clock) => round(this.at(t, seed, clock)), {}, { bounds: b && b.map(round), real: true });
   }
 }
 const part = (x) => x - Math.floor(x), TAU = 2 * Math.PI;
@@ -246,4 +278,49 @@ export const random = new Signal((t, seed) => dice(seed, Math.floor(t * 64 + 1e-
 export function curve(from, to, bars = 1) {
   if (!Number.isFinite(from) || !Number.isFinite(to) || !(bars > 0)) throw new Error(`curve(from, to, bars) needs two numbers and a length in bars above 0, got ${from}, ${to}, ${bars}`);
   return new Signal((t) => Math.min(1, Math.max(0, t / bars))).range(from, to);
+}
+
+const SHAPES = ['linear', 'exp', 'smooth', 'hold'];
+/** Values at bars: points([[0, 200], [4, 3000, 'exp'], [6, 800]]). The word on a point is how the line gets there. */
+export function points(list) {
+  const how = "points([[bar, value], [bar, value, 'exp']]) takes points in order of bar";
+  if (!Array.isArray(list) || !list.length) throw new Error(`${how}, got ${JSON.stringify(list)}`);
+  list.forEach((p, i) => {
+    if (!Array.isArray(p) || p.length < 2 || p.length > 3 || !Number.isFinite(p[0]) || !Number.isFinite(p[1])) throw new Error(`${how}, got ${JSON.stringify(p)} as point ${i}`);
+    if (i && p[0] < list[i - 1][0]) throw new Error(`${how}: bar ${p[0]} comes after bar ${list[i - 1][0]}`);
+    if (p[2] !== undefined && !SHAPES.includes(p[2])) throw new Error(`points(): unknown shape "${p[2]}". Use ${SHAPES.join(', ')}`);
+    if (p[2] === 'exp' && !(p[1] > 0 && list[i - 1]?.[1] > 0)) throw new Error(`points(): 'exp' needs values above 0 on both ends, got ${list[i - 1]?.[1]} to ${p[1]}`);
+  });
+  const all = list.map((p) => [...p]), values = all.map((p) => p[1]);
+  return new Signal((t) => {
+    let i = 0; while (i < all.length && all[i][0] <= t + 1e-9) i++;
+    if (!i) return all[0][1];
+    if (i === all.length) return all[i - 1][1];
+    const [x0, a] = all[i - 1], [x1, b, shape] = all[i];
+    let u = Math.max(0, Math.min(1, (t - x0) / (x1 - x0)));
+    if (shape === 'hold') return a;
+    if (shape === 'exp') return a * (b / a) ** u;
+    if (shape === 'smooth') u = u * u * (3 - 2 * u);
+    return a + (b - a) * u;
+  }, {}, { bounds: [Math.min(...values), Math.max(...values)], real: true });
+}
+/** Your own curve: signal((bar) => number). */
+export function signal(f) {
+  if (typeof f !== 'function') throw new Error(`signal() takes a function of the bar, like signal((bar) => 200 + bar * 100), got ${typeof f}`);
+  return new Signal((t) => { const v = f(t); if (!Number.isFinite(v)) throw new Error(`signal((bar) => ...) gave ${v} at bar ${+t.toFixed(3)}; it has to give a number`); return v; }, {}, { bounds: null, real: true });
+}
+const WAVES = {
+  sine: (x) => 0.5 + 0.5 * Math.sin(TAU * x), triangle: (x) => 1 - Math.abs(2 * part(x + 0.25) - 1), saw: (x) => part(x + 1e-9), ramp: (x) => 1 - part(x + 1e-9),
+  square: (x) => (part(x + 1e-9) < 0.5 ? 1 : 0), random: (x, seed) => dice(seed, Math.floor(x + 1e-9)), smooth: (x, seed) => { const i = Math.floor(x), f = x - i, u = f * f * (3 - 2 * f); return dice(seed, i) * (1 - u) + dice(seed, i + 1) * u; },
+};
+/** lfo({ wave: 'sine', rate: 2, sync: true, range: [200, 2000] }). rate is in Hz, or turns per bar with sync: true. */
+export function lfo(o = {}) {
+  checkOptions('lfo()', o, ['wave', 'rate', 'sync', 'range', 'phase']);
+  const { wave = 'sine', rate = 1, sync = false, range, phase = 0 } = o, shape = pick('lfo() wave', wave, WAVES);
+  if (!(rate > 0 && rate <= 1000)) throw new Error(`lfo() rate goes from above 0 to 1000, got ${rate}`);
+  if (!Number.isFinite(phase)) throw new Error(`lfo() phase is a number of turns, got ${phase}`);
+  const out = new Signal((x, seed, clock) => shape((sync ? x : clock ? clock(x) : x * 2) * rate + phase, seed));
+  if (range === undefined) return out;
+  if (!Array.isArray(range) || range.length !== 2) throw new Error(`lfo() range is [low, high], got ${JSON.stringify(range)}`);
+  return out.range(range[0], range[1]);
 }

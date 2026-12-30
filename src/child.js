@@ -103,6 +103,20 @@ const wrongExport = (value) => {
   const got = value === undefined ? 'The file has no `export default`' : typeof value === 'function' ? '`export default` is a function. Call it, so that the result is exported' : Array.isArray(value) ? '`export default` is a list. Wrap the cues in scene({ ... }, [ ... ])' : typeof value?.then === 'function' ? '`export default` is a promise. Write `export default await ...`' : `\`export default\` is ${value === null ? 'null' : typeof value === 'object' ? 'an object that is not a sound' : `a ${typeof value}`}`;
   return { ok: false, error: { type: 'export', message: `${got}. ${good}`, file, find: value === undefined ? undefined : 'export default', ...(value === undefined ? { line: 1e9 } : {}) } };
 };
+// What the code of a song says, so that advice about it can name its parts.
+function songOf(clip) {
+  const events = clip.query ? clip.query(0, clip.bars) : clip.events, parts = new Map();
+  for (const e of events ?? []) {
+    const name = e.part ?? e.inst;
+    if (!parts.has(name)) parts.set(name, { name, inst: e.inst, drum: !!e.drum, chords: false, notes: [], cutoffs: [] });
+    const p = parts.get(name);
+    if (e.chord && !e.drum) p.chords ||= /^parlor|pad|piano|keys|felt|grand/i.test(e.inst);
+    if (Number.isFinite(e.note) && !e.drum) p.notes.push(e.note);
+    if (Number.isFinite(e.mods?.cutoff)) p.cutoffs.push(e.mods.cutoff);
+  }
+  const middle = (a) => [...a].sort((x, y) => x - y)[a.length >> 1];
+  return { bpm: clip.bpm, key: clip.key ?? null, parts: [...parts.values()].slice(0, 24).map(({ notes, cutoffs, ...p }) => ({ ...p, low: notes.length > 0 && middle(notes) < 50, cutoff: cutoffs.length ? middle(cutoffs) : null })) };
+}
 const plain = (x) => x && JSON.parse(toJSON(x, (k, v) => (ArrayBuffer.isView(v) ? undefined : v)));
 
 try {
@@ -128,6 +142,7 @@ try {
     send({ phase: 'report' });
     if (out) save(`${base}.wav`, api.wav(made));
     if (tools.report) report = plain(tools.report(made)); else warnings.push('src/report.js is missing, so there is no report');
+    if (report && made.kind === 'music') report.song = plain(songOf(made));
     if (out && wantPicture && !tools.spectrogram) warnings.push('src/spectrogram.js is missing, so there is no picture');
     if (tools.spectrogram) save('spectrogram.png', tools.spectrogram(made, { title: made.name }));
   }

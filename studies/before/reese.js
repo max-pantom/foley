@@ -1,0 +1,6 @@
+tempo(174)
+bars(2)
+room(0)
+core: wave('sine', 'F1').slow(2).length(1)
+growl: synth({ wave: 'saw', unison: 2, detune: 47, cutoff: 2600 }, 'F1')
+  .slow(2).length(1).highpass(190).cutoff(sine.range(155, 2200).slow(2))

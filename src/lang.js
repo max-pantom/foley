@@ -1,6 +1,7 @@
 import { jam } from './jam.js';
 import { registerSamples } from './samples.js';
-import { sine, cosine, saw, ramp, triangle, square, perlin, random, curve } from './pattern.js';
+import { sine, cosine, saw, ramp, triangle, square, perlin, random, curve, points, lfo, signal, Signal } from './pattern.js';
+import * as effects from './fx.js';
 
 // Track assignments leave expression boundaries to JavaScript, including automatic semicolon insertion.
 const lexical = /\s+|\/\/[^\r\n]*|\/\*[\s\S]*?(?:\*\/|$)|"(?:\\[\s\S]|[^"\\])*"|'(?:\\[\s\S]|[^'\\])*'|`(?:\\[\s\S]|[^`\\])*`|[\p{ID_Start}$_][\p{ID_Continue}$\u200c\u200d]*|=>|./gu;
@@ -9,6 +10,37 @@ const patternArg = new Map(Object.entries({
   note: 0, n: 0, harmony: 0, chord: 0, s: 0,
   beat: 1, drum: 1, wave: 1, synth: 1,
 }));
+
+// ---------- errors that point at the song's own line ----------
+const FRAME = /<anonymous>:(\d+):(\d+)|> Function:(\d+):(\d+)/;
+const frameLine = (stack) => { const m = FRAME.exec(String(stack)); return m ? +(m[1] ?? m[3]) : null; };
+const script = (names, body) => new Function(...names, `"use strict";\n{\n${body}\n}`);
+let firstLine; // the line number a stack gives to the first line of a song
+const offset = () => { if (firstLine === undefined) { try { script([], 'throw new Error()')(); } catch (e) { firstLine = frameLine(e.stack); } } return firstLine; };
+const lineOf = (stack) => { const at = frameLine(stack), first = offset(); return at === null || first === null ? null : at - first + 1; };
+/** Adds "at line N" with the line and a mark under `word`, to an error raised by what the song says there. */
+function pointAt(error, source, line, word) {
+  const lines = source.split('\n');
+  if (!(error instanceof Error) || error.located || !(line >= 1 && line <= lines.length)) return error;
+  const text = lines[line - 1].replace(/\r$/, ''), found = word ? text.search(new RegExp(`(?<![\\w$])${word.replace(/[^\w]/g, '\\$&')}\\s*\\(`)) : -1, col = found >= 0 ? found : text.search(/\S/);
+  error.located = true; error.line = line; error.col = col + 1;
+  error.message += `\n  at line ${line} of the song:\n  ${text}\n  ${' '.repeat(Math.max(0, col))}^`;
+  return error;
+}
+
+// An effect option that moves has to stay inside the option's own range: say so when it is written, not while rendering.
+function effect(name) {
+  return (options = {}) => {
+    for (const [key, v] of Object.entries(options ?? {})) {
+      const limits = effects.FX[name]?.options[key]; if (!(v instanceof Signal) || !limits || limits[0] === null) continue;
+      const [lo, hi] = limits;
+      if (v.real) { if (v.bounds && !(v.bounds[0] >= lo - 1e-6 && v.bounds[1] <= hi + 1e-6)) throw new Error(`${name}.${key} goes from ${lo} to ${hi}, got a signal from ${v.bounds[0]} to ${v.bounds[1]}`); }
+      else if (!(lo === 0 && hi <= 3)) throw new Error(`${name}.${key}: give the signal a range, like sine.range(${lo > 0 ? lo : 1}, ${Math.min(hi, 2000)})`);
+    }
+    return effects[name](options);
+  };
+}
+const EFFECTS = Object.keys(effects.FX).filter((name) => typeof effects[name] === 'function');
 
 function tokens(source) {
   return [...source.matchAll(lexical)]
@@ -85,7 +117,7 @@ function descriptor(items) {
   const handle = new Proxy({}, {
     get(_, name) {
       if (typeof name !== 'string' || name === 'then') return undefined;
-      return (...args) => descriptor(items.map((item) => ({ ...item, ops: [...item.ops, [name, args]] })));
+      return (...args) => { const site = new Error().stack; return descriptor(items.map((item) => ({ ...item, ops: [...item.ops, [name, args, site]] }))); };
     },
   });
   descriptors.set(handle, items);
@@ -98,19 +130,22 @@ function itemsOf(handle) {
 }
 function pattern(inst, pat, patternKind, ops = []) {
   const { text, source } = typeof pat === 'string' ? { text: pat, source: null } : pat;
-  return descriptor([{ inst, text, source, patternKind, ops }]);
+  return descriptor([{ inst, text, source, patternKind, ops, site: new Error().stack }]);
 }
 const beat = (inst, pat) => pattern(inst, pat, 'drum');
 const note = (pat) => pattern('felt', pat, 'note');
 const harmony = (pat) => pattern('parlor', pat, 'chord');
 const wave = (inst, pat) => pattern(inst, pat, 'note');
-const synth = (spec, pat) => typeof spec === 'string' ? wave(spec, pat) : pattern('felt', pat, 'note', [['synth', [spec]]]);
+const synth = (spec, pat) => typeof spec === 'string' ? wave(spec, pat) : pattern('felt', pat, 'note', [['synth', [spec], new Error().stack]]);
 const stack = (...handles) => descriptor(handles.flatMap(itemsOf));
 const transform = (method) => (...args) => (part) => part[method](...args);
 
 export function compileSong(source, { url, filename } = {}) {
   const options = filename ? { name: filename } : {};
-  const commands = [], transforms = [], loading = [];
+  const commands = [], transforms = [], loading = [], declared = [], written = [];
+  const located = (site, word, run) => { try { return run(); } catch (error) { throw pointAt(error, source, lineOf(error.stack) ?? lineOf(site), word); } };
+  // patch(), define(), bus() and mainfx() are set up before any part, so they may be written anywhere in the song
+  const declare = (method) => (...args) => { const site = new Error().stack; declared.push((j) => located(site, method, () => j[method](...args))); };
   let destination = commands;
   const setting = (name) => (value) => { options[name] = value; };
   const timeSetting = (name) => (value, opts) => {
@@ -119,13 +154,13 @@ export function compileSong(source, { url, filename } = {}) {
   };
   const track = (name, handle) => {
     const items = itemsOf(handle);
-    destination.push((j, context) => items.forEach(({ inst, text, source, patternKind, ops }, i) => {
+    destination.push((j, context) => items.forEach(({ inst, text, source: spot, patternKind, ops, site }, i) => {
       const base = i ? `${name}-${i + 1}` : name;
       let id = base;
       for (let suffix = 2; context.ids.has(id); suffix++) id = `${base}-${suffix}`;
       context.ids.add(id);
-      const part = j.play(inst, text, { id, source, patternKind }).name(name);
-      for (const [method, args] of ops) part[method](...args);
+      const part = located(site, null, () => j.play(inst, text, { id, source: spot, patternKind })).name(name);
+      for (const [method, args, at] of ops) { written.push({ method, args, at }); located(at, method, () => part[method](...args)); }
       context.parts.push(part);
     }));
     return handle;
@@ -139,7 +174,7 @@ export function compileSong(source, { url, filename } = {}) {
   const bpm = timeSetting('bpm'), bars = setting('bars'), all = (fn) => transforms.push(fn);
   const prelude = {
     tempo: bpm, bpm, key: timeSetting('key'), bars, length: bars,
-    seed: setting('seed'), level: setting('level'), end: setting('end'), room: setting('room'),
+    seed: setting('seed'), meter: setting('meter'), level: setting('level'), end: setting('end'), room: setting('room'),
     space: setting('space'), human: setting('human'), drift: setting('drift'), rubato: setting('rubato'), ritard: setting('ritard'),
     arc: (value) => { options.arc = { ...options.arc, ...value }; },
     swing: (amount, on = 8) => Object.assign(options, { swing: amount, swingOn: on }),
@@ -152,18 +187,32 @@ export function compileSong(source, { url, filename } = {}) {
     note, n: note, harmony, chord: harmony, beat, drum: beat, s: (pat) => beat('drums', pat),
     wave, synth, stack, track, section, all,
     master: (value) => (typeof value === 'function' ? all(value) : setting('master')(value)), // a mastering preset, or a change to every track
+    patch: declare('patch'), define: declare('define'), bus: declare('bus'), mainfx: declare('mainfx'),
+    ...Object.fromEntries(EFFECTS.map((name) => [name, effect(name)])),
+    points, lfo, signal,
     sine, cosine, saw, ramp, triangle, tri: triangle, square, perlin, random, rand: random, curve,
     rev: (part) => part.rev(), fast: transform('fast'), slow: transform('slow'),
     add: transform('add'), octave: transform('octave'), pan: transform('pan'),
     __named: (name) => ({ set part(handle) { track(name, handle); } }),
     __literal: (text, start) => literal(source, text, start),
   };
-  new Function(...Object.keys(prelude), `"use strict";\n{\n${rewrite(source)}\n}`)(...Object.values(prelude));
-  const clip = jam(options, (j) => {
-    const context = { ids: new Set(), parts: [] };
-    commands.forEach((run) => run(j, context));
-    for (const fn of transforms) for (const part of context.parts) fn(part);
-  });
+  const run = script(Object.keys(prelude), rewrite(source));
+  located(null, null, () => run(...Object.values(prelude)));
+  let clip;
+  try {
+    clip = jam(options, (j) => {
+      const context = { ids: new Set(), parts: [] };
+      declared.forEach((run) => run(j));
+      commands.forEach((run) => run(j, context));
+      for (const fn of transforms) for (const part of context.parts) located(null, null, () => fn(part));
+    });
+  } catch (error) { // checks made once the whole song is known: find the word they are about
+    const about = /^\.(send|to)\(\): no bus "([^"]*)"|^\.(set)\('([^']*)'\)/.exec(error?.message);
+    const op = about && written.find((x) => x.method === (about[1] ?? about[3]) && x.args[0] === (about[2] ?? about[4]));
+    const key = !about && /key: '([^']*)' \}\): no part/.exec(error?.message);
+    if (key) throw pointAt(error, source, source.split('\n').findIndex((line) => new RegExp(`key\\s*:\\s*['"\`]${key[1].replace(/[^\w]/g, '\\$&')}['"\`]`).test(line)) + 1, null);
+    throw op ? pointAt(error, source, lineOf(op.at), op.method) : error;
+  }
   if (loading.length) {
     clip.ready = Promise.all(loading).then(() => clip);
     clip.ready.catch(() => {});

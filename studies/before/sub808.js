@@ -1,0 +1,5 @@
+tempo(140)
+bars(1)
+room(0)
+bass: synth({ wave: 'sine', env: [0.002, 0.7, 0.58, 0.06] }, 'F1 C2')
+  .length(1).glide(0.16).drive(10)

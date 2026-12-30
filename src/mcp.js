@@ -1,11 +1,11 @@
 // The MCP server, by hand: JSON-RPC 2.0, one message per line, over stdin and stdout. Nothing else may ever be printed on stdout.
 import { spawn } from 'node:child_process';
-import { readFileSync, realpathSync } from 'node:fs';
+import { readFileSync, realpathSync, rmSync } from 'node:fs';
 import { basename, dirname, resolve } from 'node:path';
 import { createInterface } from 'node:readline';
 import { fileURLToPath } from 'node:url';
 import { NAME } from './dsp.js';
-import { check, kit, render } from './render.js';
+import { agentCommand, inlineFile, check, kit, render } from './render.js';
 import { TOPICS, docs } from './docs.js';
 
 const VERSIONS = ['2025-11-25', '2025-06-18', '2025-03-26', '2024-11-05'];
@@ -14,6 +14,7 @@ const PACKAGE = JSON.parse(readFileSync(new URL('../package.json', import.meta.u
 export const INSTRUCTIONS = `${NAME} makes sound effects and live-coded music as JavaScript for videos, web animations, games, and standalone music sessions. It includes 49 CC0 1.0 recorded instruments, 47 synths, 28 built-in instruments, procedural sound design, and the jam() pattern language with signals, music theory, styles, and a live browser Studio. No AI audio model is used; the same code always gives the same audio. You cannot hear, so read the numbers and look at the pictures that come back.
 
 Choose the right tool for the request:
+- Sound design: describe a voice, patch, effect or .method, audition a phrase, listen to measure it, and match against a local WAV or MP3. Times are seconds and frequencies are Hz. Treat unsure as missing evidence.
 - Beats, loops, live music, or rich multi-part arrangements: write a jam() file (read docs topics "jam", "theory", "styles", "instruments"), check/render it, and open studio so the person can listen in real time. Edits you save to the file live-reload in their Studio on the next bar boundary.
 - Videos, HTML animations, or games ("add sound to this"): use sound(), scene(), music()/jam(), or kit(), and do all of this without asking technical questions:
 1. scan the video, HTML animation or game folder. It lists the moments that may need a sound, and which ones to leave silent.
@@ -31,21 +32,15 @@ const tool = (description, properties, required, run, annotations) => ({ descrip
 const absolute = (path) => resolve(path);
 
 const TOOLS = {
-  scan: tool('Start here. Finds the moments that may need a sound in a video file, an HTML animation (path or http address) or a folder of game code. Returns a list with time, kind, direction and strength, which moments to leave silent, and for a video pictures of its frames: look at them before choosing sounds.', {
+  scan: tool('Find sound cues in video, HTML or game files and show representative frames.', {
     target: S('Absolute path of a video (.mp4 .mov .webm .mkv .m4v), an .html file or a game folder, or an http address of a page'), kind: S('Only when the guess from the name is wrong', { enum: ['html', 'video', 'game'] }), length: N('Seconds to look at'), perSecond: N('Sounds to suggest per second at most. Default 1'),
   }, ['target'], async ({ target, kind, length, perSecond }, { signal }) => {
     const flags = Object.entries({ kind, length, 'per-second': perSecond }).filter(([, v]) => v !== undefined).map(([k, v]) => `--${k}=${v}`), r = await apart(['scan', '--json', ...flags, '--', target], signal);
     const frames = Array.isArray(r.frames) ? r.frames.filter((f) => typeof f === 'string') : [], shown = images(frames.slice(0, 8));
-    return { content: [text([r.text, frames.length > shown.length ? `Only ${shown.length} of ${frames.length} pictures are shown here. Open the others from their paths.` : '', `Next: ${frames.length ? 'look at the pictures, then ' : ''}read docs (once), then write the code and call render.`].filter(Boolean).join('\n\n')), ...shown] };
+    return { structuredContent: r, content: [text([r.text, frames.length > shown.length ? `Only ${shown.length} of ${frames.length} pictures are shown here. Open the others from their paths.` : '', `Next: ${frames.length ? 'look at the pictures, then ' : ''}read docs (once), then write the code and call render.`].filter(Boolean).join('\n\n')), ...shown] };
   }, { title: 'Find the moments', readOnlyHint: true, openWorldHint: true }),
 
-  render: tool(`Runs your sound, music, jam or scene code and gives back the finished files, a report of how it measures, and a spectrogram picture. Give the code as text (saved as <dir>/sound.js; an older version is backed up) or the path of a file. With a video, the sound is put on it: the picture is copied untouched and the length stays the same.
-The code is an ES module, for example:
-import { sound, jam, scene, library } from '${NAME}'
-const land = sound('card lands', s => { s.click(); s.ring('wood', { pitch: 0.8 }); s.noise(0.08).low(700).fade() })
-const bed = jam({ bpm: 92, key: 'A minor', bars: 4 }, j => { j.play('grand', '<Am9 Fmaj7>'); j.play('realkick', 'x(3,8)') })
-export default scene({ video: 'clip.mp4' }, [[0, bed, { gain: -8 }], [1.25, land]])   // [seconds, sound, options]
-Call docs first for everything it can do. Fix every note in the report and render again.`, {
+  render: tool('Render code or a project to WAV, report, spectrogram and optional video.', {
     code: S('The whole sound.js as text. Use this or path'), path: S('Absolute path of a sound.js. Use this or code'), dir: S('Absolute path of the project folder, where sound.js and the results go. Default: a folder "<video>-sound" next to the video'), video: S('Absolute path of the video to put the sound on. Default: the one named in scene({ video }), looked up in the project folder'),
     keepAudio: { type: ['boolean', 'number'], description: "Keep the video's own sound underneath: true (12 dB quieter) or decibels such as -18. Default false: it is replaced" }, out: S('Output folder inside the project folder. Default "sound-out"'), ...LIMITS,
   }, [], async (o, { signal }) => rendered(await render(places(o, signal, 'project'))), { title: 'Make the sound', readOnlyHint: false, destructiveHint: false }),
@@ -54,28 +49,28 @@ Call docs first for everything it can do. Fix every note in the report and rende
     path: S('Path of a song or project'), count: N('Number of seeds, default 4', { minimum: 1, maximum: 64 }), target: S('Default film', { enum: ['film','ambient','beat','sfx'] }), out: S('New WAV path, default best.wav'), ...LIMITS,
   }, ['path'], async (o, { signal }) => {
     const { takeFile } = await import('./takes.js');
-    return { content: [text((await takeFile(places(o, signal))).text)] };
+    const r = await takeFile(places(o, signal)); return { structuredContent: r, content: [text(r.text)] };
   }, { title: 'Rank takes', readOnlyHint: false, destructiveHint: false }),
 
-  check: tool('Runs a sound.js and returns only the report: when each sound is heard, loudness, brightness, phone check and the problems to fix. Writes nothing. Use render to get files and the picture.', {
+  check: tool('Measure a song or scene without exporting media.', {
     path: S('Absolute path of a sound.js'), video: S('Absolute path of the video, for its length. Default: the one named in scene()'), ...LIMITS,
   }, ['path'], async (o, { signal }) => rendered(await check(places(o, signal))), { title: 'Check without writing', readOnlyHint: true }),
 
-  review: tool('Opens a page in the browser of the person where they can listen, move and adjust every sound; changes are written back into sound.js. Offer it when you hand over. Returns the address.', {
+  review: tool('Open an editable local timeline for a scene and return its URL.', {
     path: S('Absolute path of a sound.js that exports a scene'), open: { type: 'boolean', description: 'Open the browser. Default true' },
   }, ['path'], async ({ path, open = true }, { reviews }) => {
     const file = realpathSync(resolve(path)); let page = reviews.get(file);
     if (!page) { const { startReview } = await import('./review.js'); page = await startReview(file, { open }); reviews.set(file, page); }
-    return { content: [text(`The review page is open at ${page.url}\nIt stays up while this server runs. Tell the person: tap a sound to hear it, change it, and the change is saved in ${file}. Read that file again before you edit it.`)] };
+    return { structuredContent: { url: page.url, path: file }, content: [text(`The review page is open at ${page.url}\nIt stays up while this server runs. Tell the person: tap a sound to hear it, change it, and the change is saved in ${file}. Read that file again before you edit it.`)] };
   }, { title: 'Let a person listen', readOnlyHint: false, destructiveHint: false }),
 
-  kit: tool('For games: runs a sound.js that exports kit({ ... }) and writes every take as a WAV plus sounds.json, with ready scripts for Unity and Godot. Returns a report for each sound. Browser games can load the kit directly; see docs topic "game".', {
+  kit: tool('Export a game kit as WAV takes, manifest and engine scripts.', {
     code: S('The whole sound.js as text. Use this or path'), path: S('Absolute path of a sound.js. Use this or code'), dir: S('Absolute path of the project folder'), out: S('Output folder inside the project folder. Default "sound-out"'), ...LIMITS,
   }, [], async (o, { signal }) => rendered(await kit(places(o, signal, 'kit'))), { title: 'Sounds for a game', readOnlyHint: false, destructiveHint: false }),
 
-  docs: tool('The whole API with short examples, the taste rules and common mistakes, in one call. Read it in full once before writing code. A topic returns only that part.', { topic: S('Leave out for everything', { enum: TOPICS }) }, [], async ({ topic }) => ({ content: [text(docs(topic))] }), { title: 'How to write sound', readOnlyHint: true }),
+  docs: tool('Read the API and examples, optionally restricted to a topic.', { topic: S('Leave out for everything', { enum: TOPICS }) }, [], async ({ topic }) => ({ content: [text(docs(topic))] }), { title: 'How to write sound', readOnlyHint: true }),
 
-  studio: tool('Opens the live-coding Studio in the browser for real-time jam() playback, visualizers, pattern highlighting and mixing. Pass path to open a jam() or sound.js file (or folder), or omit path for a blank playground. Edits saved to the file live-reload in the user\'s Studio on the next bar boundary.', {
+  studio: tool('Open a local Studio with live-reload for song edits and return its URL.', {
     path: S('Optional absolute path of a jam() or sound.js file, or a folder. Omit to open a blank playground'),
     open: { type: 'boolean', description: 'Open the browser. Default true' },
   }, [], async ({ path, open = true }, { studios }) => {
@@ -85,13 +80,31 @@ Call docs first for everything it can do. Fix every note in the report and rende
     const msg = target
       ? `The Studio is open at ${page.url}\nIt stays up while this server runs. Tell the person to press Play in the browser. Any edits you save to ${target} live-reload in the user's Studio on the next bar boundary. Read the file again before editing if the person changes it in the browser.`
       : `The Studio playground is open at ${page.url}\nIt stays up while this server runs. Pass a file path to connect live-reload on the next bar boundary whenever you save edits.`;
-    return { content: [text(msg)] };
+    return { structuredContent: { url: page.url, path: target }, content: [text(msg)] };
   }, { title: 'Open live-coding Studio', readOnlyHint: false, destructiveHint: false }),
 };
 
+const source = { code: S('Inline song or module, instead of path'), path: S('Song file or local WAV/MP3'), ...LIMITS };
+for (const name of ['check','takes','review','studio']) {
+  const schema = TOOLS[name].inputSchema;
+  schema.properties.code = source.code;
+  schema.required = [];
+}
+function analysisTool(name, description, properties, required = []) {
+  TOOLS[name] = tool(description, properties, required, async (args, { signal }) => {
+    const { text: said, ...data } = await agentCommand(name, { ...args, signal });
+    return { structuredContent: data, content: [text(said ?? JSON.stringify(data)), ...(data.spectrogram ? images([data.spectrogram]) : [])] };
+  }, { readOnlyHint: name !== 'audition' });
+}
+const kind = S('Only when the guess from the audio is wrong', { enum: ['sound', 'music'] });
+analysisTool('listen', 'Describe a sound, or the tempo, key, chords, groove, form and mix of music.', { ...source, from: N('Start in seconds'), to: N('End in seconds'), as: kind });
+analysisTool('match', 'Compare a song to local audio and suggest control changes.', { ...source, ref: S('Local WAV or MP3 reference'), as: kind }, ['ref']);
+analysisTool('audition', 'Render a phrase to WAV with measurements and a spectrogram.', { ...source, patch: S('Name or patch object expression'), fx: S('Name or factory call'), phrase: S('Note pattern, default A3'), out: S('Folder inside song project') });
+analysisTool('describe', 'Look up a voice, patch, effect or part method and its controls.', { name: S('Name, .method, voice:name, patch:name or effect:name') }, ['name']);
+
 const text = (t) => ({ type: 'text', text: t });
 const images = (paths) => { let room = 12e6; return paths.flatMap((p) => { try { const b = readFileSync(p); if ((room -= b.length) < 0) return []; return [{ type: 'image', data: b.toString('base64'), mimeType: /\.jpe?g$/i.test(p) ? 'image/jpeg' : 'image/png' }]; } catch { return []; } }); };
-const rendered = (r) => ({ content: [text(r.text), ...(r.spectrogram ? images([r.spectrogram]) : [])], ...(r.ok ? {} : { isError: true }) });
+const rendered = (r) => ({ structuredContent: r, content: [text(r.text), ...(r.spectrogram ? images([r.spectrogram]) : [])], ...(r.ok ? {} : { isError: true }) });
 function places({ ...o }, signal, wantsFolder) { // paths are read from the folder the server was started in
   for (const k of ['path', 'dir', 'video']) if (o[k] !== undefined) o[k] = absolute(o[k]);
   if (wantsFolder && o.code !== undefined && !o.dir && !o.video && process.cwd() === '/') throw new Error('Say where to put the files: give dir, the absolute path of a project folder');
@@ -132,9 +145,32 @@ export async function serve({ input = process.stdin, output = process.stdout } =
     'tools/call': async ({ name, arguments: args = {} } = {}, id) => {
       if (typeof name !== 'string' || !Object.hasOwn(TOOLS, name)) throw new RpcError(-32602, `No tool "${name}". Use: ${Object.keys(TOOLS).join(', ')}`);
       const stop = new AbortController(); running.set(id, stop);
-      const go = async () => { try { checkArguments(name, args); return await TOOLS[name].run(args, { signal: stop.signal, reviews, studios }); } catch (e) { return { content: [text(e.message)], isError: true }; } };
+      const go = async () => {
+        let temporary;
+        try {
+          checkArguments(name, args);
+          if (['check','takes','review','studio'].includes(name)) {
+            if (args.code !== undefined) {
+              if (args.path !== undefined) throw Error('Give code or path, not both');
+              const { code, ...rest } = args;
+              args = { ...rest, path: inlineFile(code) };
+              if (name === 'check' || name === 'takes') temporary = dirname(args.path);
+            } else if (!args.path && name !== 'studio') throw Error('"path" is needed unless you supply inline code');
+          }
+          const r = await TOOLS[name].run(args, { signal: stop.signal, reviews, studios });
+          r.structuredContent ??= { text: r.content[0].text };
+          if (r.isError) {
+            r.structuredContent.next = 'Fix the reported line or input, then retry ' + name;
+            r.content[0].text += '\nNext: ' + r.structuredContent.next;
+          }
+          return r;
+        } catch (e) {
+          const next = 'Check ' + name + ' arguments with tools/list, correct the input and retry';
+          return { structuredContent: { error: e.message, next }, content: [text(e.message + '\nNext: ' + next)], isError: true };
+        } finally { if (temporary) rmSync(temporary, { recursive: true, force: true }); }
+      };
       try {
-        const answer = ['render', 'check', 'kit', 'takes'].includes(name) ? (line = line.then(go)) : go(), result = await answer;
+        const answer = ['render', 'check', 'kit', 'takes', 'listen', 'match', 'audition'].includes(name) ? (line = line.then(go)) : go(), result = await answer;
         return stop.signal.aborted ? undefined : result; // a cancelled request gets no answer
       } finally { running.delete(id); }
     },

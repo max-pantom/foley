@@ -58,6 +58,7 @@ A song file is plain JavaScript running inside Foley's song prelude. One cycle e
 | Directive | Purpose | Example |
 |---|---|---|
 | `tempo(bpm)` / `bpm(n, opts)` | Set song tempo (or glide with `{ at, over }`) | `tempo(96)` or `bpm(112, { at: 4, over: 2 })` |
+| `meter(n)` | Beats in a bar, 2 to 12 (default 4). One cycle is still one bar | `meter(3)` for a waltz |
 | `key(name, opts)` | Set harmonic key and scale (supports `{ at }`) | `key('D dorian')`, `key('F minor', { at: 4 })` |
 | `bars(n)` / `length(n)` | Total bar length of the arrangement | `bars(8)` |
 | `swing(amt, on)` | Groove swing (`0.5` straight to `0.66`, on `8` or `16`) | `swing(0.56, 16)` |
@@ -263,7 +264,7 @@ kick: beat('realkick', 'x ~ ~ x ~ ~ ~ ~')
 
 ### Rests (`~`), Sustain Holds (`-`), Polyphony (`a,b`) & Multi-Bar (`|`)
 
-Use `~` (or `.`) for silence, `-` to sustain the preceding note, commas `a,b` to stack simultaneous notes in one slot, and `|` to write explicit multi-bar phrases without angle brackets.
+Use `~` (or `.`) for silence, `-` to sustain the preceding note, and `|` to separate bars. A top-level comma runs two sequences in parallel. In `A4,C5 ~`, only the second sequence includes the rest. Write `[A4,C5] ~` to put both notes in the first slot and rest in the second. Mark an accent with `A1^` or slide into the next note with `A1_` on a patch with glide.
 
 <Playable title="Rests (~), holds (-), polyphony (a,b), and multi-bar (|)" viz="roll">
 ```js
@@ -272,7 +273,7 @@ key('E minor')
 bars(4)
 seed(9)
 
-voices: note('E4,B4 - ~ G4 | D4,A4 - F#4 - | C4,G4 - ~ E4 | B3,F#4 - - ~')
+voices: note('[E4,B4] - ~ G4 | [D4,A4] - F#4 - | [C4,G4] - ~ E4 | [B3,F#4] - - ~')
   .voice('grand')
   .room(0.42)
   .gain(-3)
@@ -801,3 +802,124 @@ section('Under the floor', { bars: 4, fade: 1.5 }, () => {
 })
 ```
 </Playable>
+
+## 8. Building a synth
+
+Use an instrument for a fixed voice. Use a patch when the note needs its own envelopes, oscillator layers or controls that move while it plays. Browse the 37 starting points with `foley instruments patches`. Names can overlap. `.voice('acid')` selects the older synth and `.voice('patch:acid')` selects the patch. Only patches accept `.set()`.
+
+<Playable title="A filter envelope and a moving macro" viz="roll">
+```js
+tempo(120)
+bars(2)
+patch('reedline', {
+  osc: [{ wave: 'saw' }, { wave: 'pulse', width: 0.3, tune: -12, level: 0.3 }],
+  filter: { type: 'ladder', cutoff: 240, res: 0.5 },
+  env: { amp: [0.01, 0.2, 0.6, 0.1], snap: [0, 0.12, 0, 0] },
+  macros: { bite: 0 },
+  mod: [
+    { from: 'snap', to: 'filter.cutoff', amount: 2 },
+    { from: 'bite', to: 'filter.cutoff', amount: 3 }
+  ],
+  glide: 0.08
+})
+line: note('A1^ ~ A1_ E2').voice('reedline')
+  .set('bite', points([[0, 0], [2, 1]]))
+```
+</Playable>
+
+Start with one to six oscillators. Set `tune` in semitones and use `level` to balance layers. Each envelope lists attack seconds, decay seconds, sustain level and release seconds. The amp envelope controls loudness. Here the snap envelope moves cutoff at each attack and the bite macro raises it across the phrase. Modulation amounts use octaves for cutoff and semitones for tuning. For a repeating source, name an oscillator under `lfo` and use its name in `mod.from`.
+
+## 9. Moving values
+
+<Playable title="Three clocks for one part" viz="scope">
+```js
+tempo(120)
+bars(2)
+patch('driftbass', { from: 'reese', filter: { res: 0.45 } })
+let sweep = points([[0, 200], [1, 2400, 'exp'], [2, 400]])
+let pulse = lfo({ wave: 'sine', rate: 4, sync: true, range: [0.5, 1] })
+bass: note('D2 A1').voice('driftbass')
+  .set('filter.cutoff', sweep.mul(pulse))
+  .fx(dist({ amount: signal(bar => bar % 1).quantize(0.25) }))
+```
+</Playable>
+
+- `points` joins increasing bar positions and holds the endpoints. Put the shape on the destination point. Choose linear (default), exp, smooth or hold.
+- `lfo` repeats at a rate in Hz, or cycles per bar with `sync: true`. Set the range in the target control's units.
+- `signal` computes a value from the fractional bar position. Here it resets each bar. Chain `.add()`, `.mul()`, `.pow()`, `.min()` (ceiling), `.max()` (floor), `.smooth(bars)` or `.quantize(step)`.
+- Use moving values on part knobs, numeric effect options and arc controls. On a patch, target a macro or a path such as `filter.cutoff` or `osc.0.detune`. Oscillator indices start at zero.
+
+## 10. Routing
+
+<Playable title="One compressor and a parallel echo" viz="punchcard">
+```js
+tempo(120)
+bars(2)
+bus('band', comp({ threshold: -24, ratio: 3 }))
+bus('echo', delay({ time: 0.375, feedback: 0.6, tone: 1800, mix: 1 }))
+drums: stack(beat('kick', 'x x x x'), beat('snare', '~ x ~ x')).to('band')
+keys: note('[A4,C5] ~').voice('grand').send('echo', 0.3)
+mainfx(eq({ lowCut: 30 }))
+```
+</Playable>
+
+A send copies signal to a bus and keeps the original route. Use a fully wet delay on the return to avoid doubling the dry part. A part routed with `.to('band')` reaches the mix through that bus. This lets one compressor respond to both drums together. Applying `.fx()` to a stack gives each member a separate processor. Use a bus for shared distortion too. `mainfx` runs on the mix before mastering.
+
+## 11. Reusable treatments
+
+<Playable title="One treatment with two feedback settings" viz="roll">
+```js
+tempo(120)
+bars(2)
+define('echoHit', (p, feedback) => p.fx(delay({ time: 0.25, tone: 1300, feedback })))
+low: note('D3 ~ ~ ~').voice('grand').use('echoHit', 0.3)
+high: note('~ ~ A4 ~').voice('grand').use('echoHit', 0.65)
+```
+</Playable>
+
+Define the function before use. It receives the part first, then the arguments after the treatment name. Return the changed part. Each call builds its own chain.
+
+## 12. Effects
+
+Chain processors in playback order with `.fx()`. Later calls append. Distortion before delay processes the source once. After delay it processes the source and overlapping repeats together. `dist` follows input level, so adjust amount to change the drive. Delay filters each repeat again. Set tone below the part's own brightness for progressively darker repeats.
+
+Both stop controls use bars. Freeze captures forward from at, with size in seconds and hold in bars. Zero hold lasts to the end. Gated cuts the dry signal too unless you set `dry: 0`.
+
+The table comes from `FX` in `src/fx.js`. Each option shows its default followed by its range and unit or fixed choices. Reverb takes omitted secs and pre from the selected space. The table uses hall.
+
+| Effect | Purpose | Options |
+| --- | --- | --- |
+| `delay` | Filtered bar echoes with stereo crossfeed | `time` 0.25 (0.00390625–8 bars), `feedback` 0.45 (0–0.98 gain), `tone` 4500 (0–22000 Hz), `low` 60 (0–22000 Hz), `ping` 0 (0–1 fraction), `drift` 0 (0–1 fraction), `mix` 0.5 (0–1 fraction) |
+| `reverb` | Diffuse room with adjustable decay | `space` hall (fixed: chamber, plate, stage, hall, cathedral), `secs` 2.8 (0.1–30 seconds), `pre` 0.027 (0–2 seconds), `low` 60 (0–22000 Hz), `high` 12000 (0–22000 Hz), `mix` 0.5 (0–1 fraction) |
+| `comp` | Stereo linked peak compression | `threshold` -18 (-90–0 dB), `ratio` 4 (1–100 ratio), `attack` 0.01 (0–2 seconds), `release` 0.12 (0–2 seconds), `makeup` 0 (-24–24 dB), `key` none (fixed stereo clip or bus name) |
+| `gate` | Linked noise gate | `threshold` -18 (-90–0 dB), `hold` 0.2 (0–2 seconds), `release` 0.12 (0–2 seconds) |
+| `eq` | 180 Hz and 5 kHz shelves, Q=1 bell and cuts | `low` 0 (-24–24 dB), `mid` 0 (-24–24 dB), `midHz` 1000 (0–22000 Hz), `high` 0 (-24–24 dB), `lowCut` 0 (0–22000 Hz), `highCut` 0 (0–22000 Hz) |
+| `dist` | Level-dependent waveshaping or digital degradation | `type` tube (fixed: tube, fuzz, fold, bit, rate), `amount` 0.5 (0–1 fraction), `tone` 16000 (0–22000 Hz), `mix` 1 (0–1 fraction) |
+| `pump` | Beat ducking, release in seconds | `depth` 0.8 (0–1 fraction), `every` 0.25 (0.00390625–8 bars), `shape` 2 (0.1–8 power), `release` 0.3 (0–2 seconds) |
+| `trance` | One binary pattern per bar | `pattern` 1011 (fixed binary string), `depth` 0.8 (0–1 fraction) |
+| `stop` | Slow playback to silence | `at` 0 (0–10000 bars), `over` 0.5 (0.00390625–8 bars) |
+| `freeze` | Loop a slice from a bar position | `at` 0 (0–10000 bars), `size` 0.1 (0.005–2 seconds), `hold` 0 (0–10000 bars) |
+| `stutter` | Repeat a bar subdivision | `at` 0 (0–10000 bars), `every` 0.0625 (0.00390625–8 bars), `times` 4 (1–128 repeats) |
+| `width` | Mid-side spread | `amount` 1.4 (0–3 side gain) |
+| `chorus` | Stereo modulated delay | `rate` 0.6 (0–30 Hz), `depth` 0.8 (0–1 fraction), `mix` 0.5 (0–1 fraction) |
+| `flanger` | Swept short feedback delay | `rate` 0.6 (0–30 Hz), `depth` 0.8 (0–1 fraction), `feedback` 0.6 (-0.95–0.95 gain), `mix` 0.5 (0–1 fraction) |
+| `comb` | Tuned feedback resonator | `hz` 220 (20–10000 Hz), `feedback` 0.7 (-0.98–0.98 gain), `mix` 0.5 (0–1 fraction) |
+| `phaser` | Four swept all-pass stages | `rate` 0.6 (0–30 Hz), `depth` 0.8 (0–1 fraction), `mix` 0.5 (0–1 fraction) |
+| `tape` | 0.6 Hz wow, 7 Hz flutter and saturation | `wow` 0.3 (0–1 fraction), `flutter` 0.15 (0–1 fraction), `hiss` 0 (0–1 fraction), `age` 0.3 (0–1 fraction) |
+| `shift` | Dual-head pitch shift | `semitones` 0 (-24–24 semitones), `mix` 1 (0–1 fraction) |
+| `gated` | Triggered room with adjustable dry cutoff | `hold` 0.2 (0–2 seconds), `release` 0.12 (0–2 seconds), `secs` 2 (0.1–30 seconds), `dry` 1 (0–1 fraction), `mix` 0.5 (0–1 fraction) |
+| `shimmer` | Diffuse decay with cascading pitch shifts | `secs` 6 (0.1–30 seconds), `pitch` 12 (-24–24 semitones), `amount` 0.65 (0–1 fraction), `mix` 0.5 (0–1 fraction) |
+| `ring` | Balanced modulation | `hz` 100 (-12000–12000 Hz), `mix` 1 (0–1 fraction) |
+| `freq` | Single sideband translation | `hz` 100 (-12000–12000 Hz), `mix` 1 (0–1 fraction) |
+| `vowel` | Three resonant vowel formants | `from` ah (fixed: ah, ee, oo, oh, eh, ih, uh), `to` ee (fixed: ah, ee, oo, oh, eh, ih, uh), `amount` 0 (0–1 fraction), `mix` 1 (0–1 fraction) |
+| `grain` | Seeded Hann grains, density in starts per second | `size` 0.1 (0.005–2 seconds), `density` 16 (1–100 Hz), `pitch` 0 (-24–24 semitones), `spray` 0.06 (0–2 seconds), `reverse` 0 (0–1 fraction), `mix` 1 (0–1 fraction) |
+| `vocode` | Key band envelopes applied to carrier | `key` none (fixed stereo clip or bus name), `bands` 12 (4–32 bands), `mix` 1 (0–1 fraction) |
+
+## 13. Learning from a reference track
+
+Keep the user's WAV or MP3 on their machine. Never copy a commercial recording or melody. Choose a property to study, such as attack time, beat spacing or the balance of low and high frequencies.
+
+1. Run `foley listen reference.wav --from 4 --to 12 --as music` to measure a passage in seconds. Use `--as sound` for a single sound. Leave uncertain estimates open.
+2. Look up controls with `foley describe patch:acid` or `foley describe effect:delay`. Try a short original phrase with `foley audition --phrase "A1^ ~ A1_ E2" --fx delay` for a WAV, measurements and spectrogram.
+3. Write an original part, run `foley check song.js`, then `foley listen song.js`. Use `foley match reference.wav song.js` for differences and suggested adjustments.
+4. Change one control, repeat the checks and ask the person to listen. Measurements alone cannot confirm a perceptual match.

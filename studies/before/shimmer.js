@@ -1,0 +1,6 @@
+tempo(60)
+bars(3)
+room(0.4)
+pluck: note('A3 ~ ~ ~ | ~ | ~').voice('parlor').length(1)
+halo: synth({ wave: 'triangle', unison: 5, env: [0.95, 0.1, 1, 10] }, '[A4,A5] ~ ~ ~ | ~ | ~')
+  .length(1).chorus(0.7).gain(-9).room(1)

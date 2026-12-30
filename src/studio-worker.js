@@ -4,7 +4,14 @@
 // rendered bar buffers zero-copy.
 import * as foley from '/engine/index.js';
 
-const { jam, instruments, setSourceReader, loadSamples, SAMPLED, SR } = foley;
+const { jam, instruments, setSourceReader, loadSamples, SAMPLED, SR, PATCHES, patchInfo } = foley;
+
+// Every name a part can play: recordings, synths, built-ins, then the patches no other instrument has taken the name of.
+function catalog() {
+  const out = instruments();
+  for (const name of Object.keys(PATCHES)) out[name] ??= { group: patchInfo(name).group, about: patchInfo(name).about, drum: patchInfo(name).group === 'drums', from: 'patch' };
+  return out;
+}
 
 const ORIGIN = self.location?.origin && self.location.origin !== 'null' ? self.location.origin : null;
 const ENGINE_INDEX_URL =
@@ -43,7 +50,7 @@ function midiToName(midi) {
 }
 
 function catalogList() {
-  const all = instruments();
+  const all = catalog();
   return Object.entries(all).map(([name, info]) => ({
     name,
     group: info.group,
@@ -144,7 +151,7 @@ function normalizeEvents(clip, rawEvents) {
 }
 
 function buildMeta(clip) {
-  const cat = instruments();
+  const cat = catalog();
   const maxBars = Math.max((clip.bars || 8) + 8, 64);
   const barTimes = [];
   for (let b = 0; b <= maxBars; b++) barTimes.push(clip.timeOf(b));
@@ -328,27 +335,25 @@ async function handleRender({ id, gen, fromBar, toBar, pickup = false, nominal =
   if (!activeJam) return;
   if (gen !== undefined && gen !== activeGen) return;
   try {
-    const rendered = await withSamples(() => activeJam.renderBars(fromBar, toBar, { pickup, nominal }));
-    if (gen !== undefined && gen !== activeGen) return;
-
     const mutedSet = new Set(muted || []);
     const soloedSet = new Set(soloed || []);
     const hasOverride = mutedSet.size > 0 || soloedSet.size > 0;
+    const active = (id) => (soloedSet.size > 0 ? soloedSet.has(id) && !mutedSet.has(id) : !mutedSet.has(id));
+    // With effects on parts or buses the mix is not a sum of parts, so the engine is told which parts to hear.
+    const only = hasOverride && activeJam.routed ? activeJam.parts.map((p) => p.id).filter(active) : undefined;
+    const rendered = await withSamples(() => activeJam.renderBars(fromBar, toBar, { pickup, nominal, ...(only && { only }) }));
+    if (gen !== undefined && gen !== activeGen) return;
 
     let L;
     let R;
     const partPeaks = {};
 
-    if (hasOverride) {
+    if (hasOverride && !only) {
       const len = rendered.master.L.length;
       L = new Float32Array(len);
       R = new Float32Array(len);
       for (const p of rendered.parts) {
-        const active =
-          soloedSet.size > 0
-            ? soloedSet.has(p.id) && !mutedSet.has(p.id)
-            : !mutedSet.has(p.id);
-        if (!active) {
+        if (!active(p.id)) {
           partPeaks[p.id] = 0;
           continue;
         }
@@ -371,7 +376,7 @@ async function handleRender({ id, gen, fromBar, toBar, pickup = false, nominal =
       const barEvents = activeJam.query(fromBar, toBar);
       for (const ev of barEvents) {
         const prev = partPeaks[ev.part] || 0;
-        if (ev.vel > prev) partPeaks[ev.part] = +ev.vel.toFixed(3);
+        if (ev.vel > prev && (!only || only.includes(ev.part))) partPeaks[ev.part] = +ev.vel.toFixed(3);
       }
     }
 
@@ -412,7 +417,7 @@ async function handleRender({ id, gen, fromBar, toBar, pickup = false, nominal =
 
 async function handleAudition({ id, inst, note }) {
   try {
-    const all = instruments();
+    const all = catalog();
     const info = all[inst];
     if (!info) throw new Error(`Unknown instrument "${inst}"`);
     const pattern = info.drum

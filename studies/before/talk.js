@@ -1,0 +1,6 @@
+tempo(60)
+bars(1)
+room(0)
+ah: synth({ wave: 'saw', formant: 'a', cutoff: 7000 }, 'A2').length(1).gain(curve(0, -34))
+ee: synth({ wave: 'saw', formant: 'i', cutoff: 8000 }, 'A2').length(1)
+  .bandpass(2450).q(5).gain(curve(-30, 12))

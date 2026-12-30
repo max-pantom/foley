@@ -6,7 +6,7 @@ import { createHash } from 'node:crypto';
 import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { createInterface } from 'node:readline';
 import { fileURLToPath } from 'node:url';
 import { CUE } from '../src/core.js';
@@ -111,11 +111,11 @@ test('the browser game example in docs plays in a real browser', async () => {
 test('help, version and wrong commands', async () => {
   const help = (await ok([])).out; assert.equal((await ok(['help'])).out, help); assert.equal((await ok(['--help'])).out, help);
   assert.match((await ok(['--version'])).out, /^\d+\.\d+\.\d+/);
-  const flags = { takes: '--count', scan: '--per-second', render: '--keep-audio', check: '--strict', review: '--export', kit: '--out', docs: '--json', mcp: '--json', studio: '--export', instruments: '--json', styles: '--json' };
-  await Promise.all(Object.entries(flags).map(async ([command, flag]) => {
+  const flags = { listen: '--from', match: '--code', audition: '--patch', describe: '--json', takes: '--count', scan: '--per-second', render: '--keep-audio', check: '--strict', review: '--export', kit: '--out', docs: '--json', mcp: '--json', studio: '--export', instruments: '--json', styles: '--json' };
+  for (const [command, flag] of Object.entries(flags)) {
     assert.ok(help.includes(`${NAME} ${command}`), command);
     const own = (await ok([command, '--help'])).out; assert.ok(own.includes(flag), `${command} ${flag}`); assert.equal((await ok(['help', command])).out, own);
-  }));
+  }
   for (const [args, say] of [[['dance'], /No command "dance". Use: takes, scan, render, check, review, kit, docs, mcp/], [['render'], /render needs a file/], [['render', 'a.js', '--loud'], /render has no flag "--loud". Use: --code/], [['check'], /check needs <sound.js>/], [['scan'], /scan needs/], [['review'], /review needs/], [['kit'], /kit needs/], [['mcp', 'x'], /takes nothing/], [['render', 'a.js', '--timeout', 'soon'], /--timeout needs a number/], [['render', 'a.js', '--code', 'x'], /not both/]]) {
     const r = await run(args); assert.equal(r.code, 2, `${args} ${r.err}`); assert.match(r.err, say); assert.equal(r.out, '');
   }
@@ -138,6 +138,8 @@ test('docs, instruments and styles commands', async () => {
   assert.ok(instJson.groups.sample.includes('grand'));
   assert.ok(instJson.groups.synth.includes('tinepiano'));
   assert.ok(instJson.groups.built.includes('felt'));
+  assert.ok(instJson.groups.patch.includes('sub808'));
+  assert.ok(JSON.parse((await ok(['instruments', 'patches', '--json'])).out).groups.patch.includes('reese'));
   const recJson = JSON.parse((await ok(['instruments', 'recorded', '--json'])).out);
   assert.ok(recJson.count > 0 && recJson.groups.synth.length === 0 && recJson.groups.built.length === 0);
   const noInst = await run(['instruments', 'nope_instrument_xyz']); assert.equal(noInst.code, 1); assert.match(noInst.err, /No instruments matching/);
@@ -213,7 +215,7 @@ function connect(cwd) {
   createInterface({ input: p.stdout }).on('line', (line) => { lines.push(line); let m; try { m = JSON.parse(line); } catch { return; } waiting.get(m.id)?.(m); });
   const send = (line) => p.stdin.write(`${line}\n`);
   const request = (method, params, key = ++id) => new Promise((done) => { waiting.set(key, done); send(JSON.stringify({ jsonrpc: '2.0', id: key, method, params })); });
-  const call = async (name, args) => { const m = await request('tools/call', { name, arguments: args }); assert.ok(m.result, JSON.stringify(m.error)); const { content, isError = false } = m.result; return { isError, content, text: content.filter((c) => c.type === 'text').map((c) => c.text).join('\n'), images: content.filter((c) => c.type === 'image') }; };
+  const call = async (name, args) => { const m = await request('tools/call', { name, arguments: args }); assert.ok(m.result, JSON.stringify(m.error)); const { content, structuredContent: data, isError = false } = m.result; assert.ok(data, name); if (isError) assert.ok(data.next, name); return { data, isError, content, text: content.filter((c) => c.type === 'text').map((c) => c.text).join('\n'), images: content.filter((c) => c.type === 'image') }; };
   const next = (key) => new Promise((done) => waiting.set(key, done));
   const end = () => new Promise((done) => { p.on('close', (code) => done({ code, err })); p.stdin.end(); });
   return { request, call, send, next, end, lines, kill: () => p.kill('SIGKILL') };
@@ -231,7 +233,7 @@ test('MCP: every tool, bad input, pictures, and nothing but protocol on stdout',
     m.send(JSON.stringify({ jsonrpc: '2.0', method: 'notifications/initialized' }));
     assert.deepEqual((await m.request('ping')).result, {});
     const { tools } = (await m.request('tools/list')).result;
-    assert.deepEqual(tools.map((t) => t.name), ['scan', 'render', 'takes', 'check', 'review', 'kit', 'docs', 'studio']);
+    assert.deepEqual(tools.map((t) => t.name), ['scan', 'render', 'takes', 'check', 'review', 'kit', 'docs', 'studio', 'listen', 'match', 'audition', 'describe']);
     for (const t of tools) { assert.ok(t.description.length > 40, t.name); assert.equal(t.inputSchema.type, 'object'); assert.equal(t.run, undefined); }
     const studioTool = tools.find((t) => t.name === 'studio');
     assert.equal(studioTool.inputSchema.properties.path.type, 'string');
@@ -303,4 +305,45 @@ test('takes ranks explicit song seeds and writes the winning project render', as
     assert.match(a.text,/Best seed/);
     assert.ok(existsSync(join(cwd,'pick.wav')));
   } finally { await m.end(); }
+});
+
+
+test('stdio: inline songs, analysis, images and sandbox errors', async () => {
+  const cwd = folder('analysis', {}), m = connect(cwd);
+  const code = "import {sound} from 'foley'; export default sound('tone',s=>s.tone(440,.4))";
+  try {
+    const checked = await m.call('check', { code });
+    assert.ok(checked.data.report, checked.text);
+    const info = await m.call('describe', { name: 'delay' });
+    assert.equal(info.data.options.time[3], 'bars');
+    const made = await m.call('audition', { code });
+    assert.equal(made.isError, false, made.text);
+    assert.ok(isPng(made.images[0]));
+    assert.ok(existsSync(made.data.wav));
+    const heard = await m.call('listen', { code });
+    assert.ok(Math.abs(heard.data.pitchHz-440)<2, heard.text);
+    const match = await m.call('match', { ref: made.data.wav, code });
+    assert.equal(match.data.total, 100);
+    const nope = await m.call('listen', { code: "import 'node:child_process';" });
+    assert.equal(nope.isError, true); assert.match(nope.text, /blocked/);
+    const bad = await m.call('describe', {name:'nonexistent'});
+    assert.match(bad.text,/nonexistent.*Choose/);
+    rmSync(dirname(made.data.wav), {recursive:true,force:true});
+  } finally { await m.end(); }
+});
+
+
+test('CLI: audition inline patches and effects, listen, match and describe', async t => {
+  const json = async args => JSON.parse((await ok([...args,'--json'])).out);
+  const spec = await json(['describe','reese']);
+  assert.ok(spec.spec.osc.length);
+  assert.deepEqual((await json(['describe','pan'])).range, [-1,1]);
+  for (const args of [['--patch',"{osc:[{wave:'sine'}]}"], ['--fx','delay({time:.125})','--phrase','C4 ~ E4 G4']]) {
+    const r = await json(['audition',...args,'--track']);
+    t.after(()=>rmSync(dirname(r.wav),{recursive:true,force:true}));
+    assert.ok(existsSync(r.spectrogram));
+    assert.ok(r.measurements.track.length);
+    assert.equal((await json(['listen',r.wav])).seconds,r.measurements.seconds);
+    assert.equal((await json(['match',r.wav,r.wav])).total,100);
+  }
 });

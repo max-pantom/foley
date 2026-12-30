@@ -1,0 +1,6 @@
+tempo(100)
+bars(1)
+room(0)
+skin: beat('snare', '~ x ~ ~').length(0.55).release(0.03)
+splash: synth({ wave: 'noise', cutoff: 8000, env: [0.015, 0.2, 0.8, 0.025] }, '~ D4 ~ ~')
+  .length(0.55).highpass(400).chorus(0.6).gain(6)
